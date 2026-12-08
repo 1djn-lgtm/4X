@@ -21,11 +21,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android NDK and CMake
-        run: sdkmanager --install "platforms;android-35" "ndk;27.0.12077973" "cmake;3.22.1"
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then echo "sdkmanager was not found"; exit 1; fi
+          yes | "$SDKMANAGER" --licenses
+          yes | "$SDKMANAGER" --install "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Validate Python balance tools
         run: python3 -m unittest tools/balance/test_balance.py
