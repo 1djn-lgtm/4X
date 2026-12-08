@@ -46,9 +46,9 @@ jobs:
           if gh release view mobile-v0.1.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload mobile-v0.1.0 "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create mobile-v0.1.0 "$APK" \\
-              --repo "$GITHUB_REPOSITORY" \\
-              --title "Empire: Rise — Android 0.1.0" \\
-              --notes "Первый тестовый APK. Установка на Android вручную; сборка подписана стандартным debug-ключом." \\
+            gh release create mobile-v0.1.0 "$APK" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Empire: Rise — Android 0.1.0" \
+              --notes "Первый тестовый APK. Установка на Android вручную; сборка подписана стандартным debug-ключом." \
               --prerelease
           fi
