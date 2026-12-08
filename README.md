@@ -1,52 +1,52 @@
-# Empire: Rise — Android strategy prototype
+# Empire: Rise — Android 4X strategy
 
-An original, offline-first, turn-based 4X strategy game for Android phones. The project is dependency-light: the game is drawn with Android Canvas and uses the Android SDK only.
+An original, offline-first, turn-based civilization strategy game for Android phones. The interface is drawn natively with Android Canvas; the project does not embed an HTML game or WebView.
 
-## Current gameplay
+## Version 0.2.0
 
-- Procedurally generated 61-hex map with plains, forests, hills, mountains, deserts and water.
-- Exploration and persistent fog of war.
-- A settler and a warrior at the start of a new campaign.
-- City founding, population growth, and turn-based food, gold and science income.
-- Recruitment of warriors and settlers, plus farms and mines near owned cities.
-- Barbarians that advance toward your territory and can be fought by warriors.
-- A small technology tree and a victory objective: found three cities.
-- Russian-language, portrait-first touch interface. No account, network access or ads.
+- Main menu, new-campaign setup, pause screen, chronicle and settings.
+- Three map sizes: 37, 61 and 91 hexes.
+- Three difficulty presets with different starting gold and barbarian strength.
+- Auto-save after meaningful actions and continue-campaign loading.
+- Axial hex map with fog of war and illustrated terrain silhouettes.
+- Settlers, warriors, cities, population, farms, mines and barbarians.
+- Gold, food, science and a seven-step research ladder.
+- Offline play; no account, ads, analytics or network permission.
 
-## Controls
+## Languages and architecture
 
-1. Tap a friendly unit to select it.
-2. With a settler selected, choose **Основать город** to create a city.
-3. Choose **Переместить**, then tap an adjacent hex to move.
-4. Tap a city to recruit a warrior or settler. Tap an eligible nearby tile to build a farm or mine.
-5. Use **Завершить ход** to collect income, grow cities, research technologies and advance barbarians.
+- **Kotlin** — Android UI, game loop, campaign state and persistence.
+- **C++17 / Android NDK / JNI** — deterministic hex distance and seeded map helper routines. Kotlin fallback is retained.
+- **Python 3** — economy simulator and automated balance checks in `tools/balance`.
+- **JavaScript / Node.js** — development-time SVG map preview in `tools/map-preview`.
 
-Warriors attack adjacent barbarians. A warrior needs two successful attacks to defeat a full-health barbarian. Farms add food each turn; mines add gold.
+There is no HTML source to translate: the previous game was already native Kotlin. The new tools are separate by purpose instead of placing unrelated runtimes inside the APK.
 
-## Build a debug APK
+## Build and tests
 
-The GitHub Actions workflow builds `app/build/outputs/apk/debug/app-debug.apk` on every push to `main` and uploads it as an Actions artifact. It also publishes the APK as a prerelease asset named `mobile-v0.1.0`.
+GitHub Actions runs Python unit tests, checks the JavaScript tool, installs Android NDK/CMake, builds the Android debug APK, uploads the APK artifact and publishes a prerelease.
 
-The debug APK is signed with the standard Android debug key. It is suitable for local testing and sideloading, but is **not** a Play Store release build. A production release needs a developer-controlled upload key and a separate signing configuration.
-
-### Local build
-
-Requires JDK 17, Android SDK Platform 35 and Gradle 8.9:
+Local build requirements: JDK 17, Android SDK Platform 35, NDK 27.0.12077973, CMake 3.22.1 and Gradle 8.9.
 
 ```bash
-gradle --no-daemon assembleDebug
+python3 -m unittest tools/balance/test_balance.py
+node --check tools/map-preview/preview.js
+node tools/map-preview/preview.js tools/map-preview/sample-map.json /tmp/empire-map.svg
+gradle --no-daemon clean assembleDebug
 ```
 
-Then install with:
+Install on a connected device:
 
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Project details
+## Android details
 
-- Package: `com.empirerise.mobile` (`.debug` suffix for debug builds)
-- Minimum Android version: Android 6.0 (API 23)
+- Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
+- Minimum Android: 6.0 (API 23)
 - Compile / target SDK: 35
-- Version: `0.1.0` (versionCode 1)
-- Permissions: none requested
+- Version: `0.2.0` (versionCode 2)
+- Permissions requested: none
+
+The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.

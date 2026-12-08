@@ -16,15 +16,24 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : Activity() {
+    private var activeGameView: CivilizationView? = null
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(16, 24, 32)
         window.navigationBarColor = Color.rgb(16, 24, 32)
         requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        setContentView(CivilizationView(this))
+        activeGameView = CivilizationView(this)
+        setContentView(activeGameView)
+    }
+
+    @Deprecated("Use in-game navigation")
+    override fun onBackPressed() {
+        activeGameView?.handleBack()
     }
 }
 
@@ -73,7 +82,7 @@ private data class City(
     var population: Int = 1
 )
 
-private class GameEngine {
+private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed: Int = 2026) {
     companion object {
         const val PLAYER = 1
         const val BARBARIANS = 2
@@ -90,7 +99,7 @@ private class GameEngine {
 
     var turn = 1
         private set
-    var gold = 50
+    var gold = if (difficulty == 0) 70 else if (difficulty == 2) 35 else 50
         private set
     var food = 0
         private set
@@ -116,7 +125,7 @@ private class GameEngine {
         generateMap()
         units += GameUnit(nextUnitId++, UnitKind.SETTLER, Hex(0, 0), PLAYER)
         units += GameUnit(nextUnitId++, UnitKind.WARRIOR, Hex(0, 1), PLAYER)
-        units += GameUnit(nextUnitId++, UnitKind.BARBARIAN, Hex(4, 0), BARBARIANS)
+        units += GameUnit(nextUnitId++, UnitKind.BARBARIAN, Hex(radius, 0), BARBARIANS, hp = if (difficulty == 2) 3 else 2)
         updateVisibility()
     }
 
@@ -126,11 +135,7 @@ private class GameEngine {
         units.firstOrNull { it.hex == hex && (owner == null || it.owner == owner) }
     fun unitById(id: Int?): GameUnit? = units.firstOrNull { it.id == id }
 
-    fun distance(a: Hex, b: Hex): Int {
-        val dq = a.q - b.q
-        val dr = a.r - b.r
-        return (abs(dq) + abs(dr) + abs(dq + dr)) / 2
-    }
+    fun distance(a: Hex, b: Hex): Int = NativeEngine.hexDistance(a.q, a.r, b.q, b.r)
 
     fun canFound(unit: GameUnit?): Boolean {
         if (unit == null || unit.owner != PLAYER || unit.kind != UnitKind.SETTLER) return false
@@ -337,20 +342,21 @@ private class GameEngine {
     }
 
     private fun generateMap() {
-        val random = Random(2026)
-        for (q in -4..4) {
-            for (r in -4..4) {
+        val random = Random(seed)
+        tiles.clear()
+        for (q in -radius..radius) {
+            for (r in -radius..radius) {
                 val hex = Hex(q, r)
-                if (distance(hex, Hex(0, 0)) > 4) continue
+                if (distance(hex, Hex(0, 0)) > radius) continue
                 val terrain = if (distance(hex, Hex(0, 0)) <= 2) {
-                    when (random.nextInt(100)) {
+                    when (NativeEngine.seededRoll(seed, q, r, random.nextInt(100))) {
                         in 0..17 -> Terrain.FOREST
                         in 18..32 -> Terrain.HILLS
                         in 33..38 -> Terrain.DESERT
                         else -> Terrain.PLAINS
                     }
                 } else {
-                    when (random.nextInt(100)) {
+                    when (NativeEngine.seededRoll(seed, q, r, random.nextInt(100))) {
                         in 0..17 -> Terrain.WATER
                         in 18..38 -> Terrain.FOREST
                         in 39..57 -> Terrain.HILLS
@@ -362,7 +368,7 @@ private class GameEngine {
                 tiles += Tile(hex, terrain)
             }
         }
-        listOf(Hex(0, 0), Hex(0, 1), Hex(1, 0), Hex(-1, 0), Hex(1, -1), Hex(-1, 1))
+        listOf(Hex(0, 0), Hex(0, 1), Hex(1, 0), Hex(-1, 0), Hex(1, -1), Hex(-1, 1), Hex(radius, 0))
             .forEach { h -> tile(h)?.let { it.terrain = Terrain.PLAINS } }
     }
 
@@ -378,7 +384,86 @@ private class GameEngine {
     }
 
     fun score(): Int = cities.size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + turn * 2
-    fun nextTechnology(): String = techTree.getOrNull(techIndex)?.let { "${it.first} · ${it.second - science} науки" } ?: "Все технологии открыты"
+    fun nextTechnology(): String = techTree.getOrNull(techIndex)?.let {
+        it.first + " · " + (it.second - science) + " науки"
+    } ?: "Все технологии открыты"
+
+    fun toSaveJson(): String {
+        val root = JSONObject()
+            .put("version", 1).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
+            .put("turn", turn).put("gold", gold).put("food", food).put("science", science)
+            .put("victory", victory).put("message", message)
+        val tileArray = JSONArray()
+        tiles.forEach { tile ->
+            tileArray.put(JSONObject().put("q", tile.hex.q).put("r", tile.hex.r)
+                .put("terrain", tile.terrain.name).put("discovered", tile.discovered)
+                .put("improvement", tile.improvement?.name ?: ""))
+        }
+        val unitArray = JSONArray()
+        units.forEach { unit ->
+            unitArray.put(JSONObject().put("id", unit.id).put("kind", unit.kind.name)
+                .put("q", unit.hex.q).put("r", unit.hex.r).put("owner", unit.owner)
+                .put("hp", unit.hp).put("moves", unit.moves))
+        }
+        val cityArray = JSONArray()
+        cities.forEach { city ->
+            cityArray.put(JSONObject().put("id", city.id).put("name", city.name)
+                .put("q", city.hex.q).put("r", city.hex.r).put("population", city.population))
+        }
+        root.put("tiles", tileArray).put("units", unitArray).put("cities", cityArray)
+            .put("technologies", JSONArray(technologies))
+        return root.toString()
+    }
+
+    fun restoreSave(raw: String): Boolean {
+        return try {
+            val root = JSONObject(raw)
+            if (root.optInt("version", 0) != 1) return false
+            val tileArray = root.optJSONArray("tiles") ?: JSONArray()
+            for (i in 0 until tileArray.length()) {
+                val item = tileArray.getJSONObject(i)
+                val target = tile(Hex(item.getInt("q"), item.getInt("r"))) ?: continue
+                target.terrain = Terrain.valueOf(item.getString("terrain"))
+                target.discovered = item.optBoolean("discovered", false)
+                val improvement = item.optString("improvement", "")
+                target.improvement = if (improvement.isBlank()) null else Improvement.valueOf(improvement)
+            }
+            units.clear()
+            val unitArray = root.optJSONArray("units") ?: JSONArray()
+            for (i in 0 until unitArray.length()) {
+                val item = unitArray.getJSONObject(i)
+                units += GameUnit(item.getInt("id"), UnitKind.valueOf(item.getString("kind")),
+                    Hex(item.getInt("q"), item.getInt("r")), item.getInt("owner"),
+                    item.optInt("hp", 2), item.optInt("moves", 1))
+            }
+            cities.clear()
+            val cityArray = root.optJSONArray("cities") ?: JSONArray()
+            for (i in 0 until cityArray.length()) {
+                val item = cityArray.getJSONObject(i)
+                cities += City(item.getInt("id"), item.getString("name"),
+                    Hex(item.getInt("q"), item.getInt("r")), item.optInt("population", 1))
+            }
+            technologies.clear()
+            val techArray = root.optJSONArray("technologies") ?: JSONArray()
+            for (i in 0 until techArray.length()) technologies += techArray.getString(i)
+            turn = root.optInt("turn", 1).coerceAtLeast(1)
+            gold = root.optInt("gold", 50).coerceAtLeast(0)
+            food = root.optInt("food", 0).coerceAtLeast(0)
+            science = root.optInt("science", 0).coerceAtLeast(0)
+            victory = root.optBoolean("victory", false)
+            message = root.optString("message", "Партия загружена")
+            nextUnitId = (units.maxOfOrNull { it.id } ?: 0) + 1
+            nextCityId = (cities.maxOfOrNull { it.id } ?: 0) + 1
+            techIndex = technologies.size.coerceAtMost(techTree.size)
+            updateVisibility()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun difficultyTitle(): String =
+        listOf("Поселенец", "Стратег", "Император").getOrElse(difficulty) { "Стратег" }
 }
 
 private enum class Action {
@@ -393,8 +478,35 @@ private data class ButtonHit(
     val enabled: Boolean = false
 )
 
+private enum class AppScreen { MENU, NEW_GAME, GAME, PAUSE, SETTINGS, CODEX }
+
 private class CivilizationView(context: Context) : View(context) {
-    private val game = GameEngine()
+    private val prefs = context.getSharedPreferences("empire_rise", Context.MODE_PRIVATE)
+    private var game = GameEngine()
+    private var screen = AppScreen.MENU
+    private var lastInfoScreen = AppScreen.MENU
+    private var hasSave = prefs.contains("campaign_save")
+    private var mapRadiusChoice = 4
+    private var difficultyChoice = 1
+    private var highContrast = prefs.getBoolean("high_contrast", false)
+    private var largeText = prefs.getBoolean("large_text", false)
+    private var haptics = prefs.getBoolean("haptics", true)
+    private val textScale get() = if (largeText) 1.12f else 1f
+    private var newGameRect = RectF()
+    private var continueRect = RectF()
+    private var codexRect = RectF()
+    private var settingsRect = RectF()
+    private var exitRect = RectF()
+    private var startRect = RectF()
+    private var backRect = RectF()
+    private var radiusMinusRect = RectF()
+    private var radiusPlusRect = RectF()
+    private var difficultyMinusRect = RectF()
+    private var difficultyPlusRect = RectF()
+    private var paletteRect = RectF()
+    private var largeTextRect = RectF()
+    private var hapticsRect = RectF()
+    private var pauseRect = RectF()
     private val densityScale = resources.displayMetrics.density
     private var selectedHex = Hex(0, 0)
     private var selectedUnitId: Int? = 1
@@ -422,18 +534,254 @@ private class CivilizationView(context: Context) : View(context) {
         val h = height / densityScale
         canvas.save()
         canvas.scale(densityScale, densityScale)
-        canvas.drawRect(0f, 0f, w, h, backgroundPaint)
-        drawHeader(canvas, w)
-        drawMap(canvas, w, h)
-        drawSelection(canvas, w)
-        drawActionButtons(canvas, w)
-        drawEndTurn(canvas, w, h)
+        canvas.drawColor(if (highContrast) Color.rgb(7, 12, 17) else Color.rgb(13, 20, 27))
+        when (screen) {
+            AppScreen.MENU -> drawMainMenu(canvas, w, h)
+            AppScreen.NEW_GAME -> drawNewGame(canvas, w, h)
+            AppScreen.GAME -> {
+                drawHeader(canvas, w)
+                drawMap(canvas, w, h)
+                drawSelection(canvas, w)
+                drawActionButtons(canvas, w)
+                drawEndTurn(canvas, w, h)
+            }
+            AppScreen.PAUSE -> drawPause(canvas, w, h)
+            AppScreen.SETTINGS -> drawSettings(canvas, w, h)
+            AppScreen.CODEX -> drawCodex(canvas, w, h)
+        }
         canvas.restore()
+    }
+
+
+    private fun drawBackdrop(canvas: Canvas, w: Float, h: Float) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.argb(24, 208, 177, 115)
+            strokeWidth = 1f
+        }
+        val random = Random(29)
+        repeat(24) {
+            val x = random.nextFloat() * w
+            val y = random.nextFloat() * h
+            canvas.drawPath(hexPath(x, y, random.nextFloat() * 18f + 8f), p)
+        }
+        fillPaint.color = Color.argb(24, 205, 157, 76)
+        canvas.drawCircle(w / 2f, h * 0.27f, min(w * 0.46f, 180f), fillPaint)
+    }
+
+    private fun menuButton(canvas: Canvas, w: Float, y: Float, height: Float, label: String, primary: Boolean): RectF {
+        val rect = RectF(24f, y, w - 24f, y + height)
+        drawRound(canvas, rect, 11f, if (primary) Color.rgb(192, 146, 70) else Color.rgb(37, 54, 61))
+        if (primary) {
+            strokePaint.color = Color.rgb(233, 195, 120)
+            strokePaint.strokeWidth = 1f
+            canvas.drawRoundRect(rect, 11f, 11f, strokePaint)
+        } else canvas.drawRoundRect(rect, 11f, 11f, panelStroke)
+        drawCentered(canvas, label, rect.centerX(), rect.centerY() + 4f, 10f * textScale,
+            if (primary) Color.rgb(29, 37, 37) else Color.rgb(235, 229, 213), true)
+        return rect
+    }
+
+    private fun drawMainMenu(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        val emblemY = h * 0.245f
+        fillPaint.color = Color.rgb(36, 54, 58)
+        canvas.drawCircle(w / 2f, emblemY, min(w * 0.23f, 88f), fillPaint)
+        strokePaint.color = Color.rgb(215, 171, 94)
+        strokePaint.strokeWidth = 2f
+        canvas.drawPath(hexPath(w / 2f, emblemY, min(w * 0.18f, 67f)), strokePaint)
+        drawCentered(canvas, "♜", w / 2f, emblemY + 16f, 56f, Color.rgb(235, 195, 116), true)
+        drawCentered(canvas, "EMPIRE", w / 2f, h * 0.385f, 31f * textScale, Color.rgb(246, 238, 216), true)
+        drawCentered(canvas, "RISE", w / 2f, h * 0.435f, 22f * textScale, Color.rgb(225, 180, 95), true)
+        drawCentered(canvas, "СТРОЙ · ИССЛЕДУЙ · ПРАВЬ", w / 2f, h * 0.47f, 8f, Color.rgb(149, 169, 169), true)
+
+        var y = h * 0.535f
+        newGameRect = menuButton(canvas, w, y, 48f, "НОВАЯ ИМПЕРИЯ", true)
+        y += 58f
+        continueRect = if (hasSave) {
+            val rect = menuButton(canvas, w, y, 46f, "ПРОДОЛЖИТЬ ПАРТИЮ", false)
+            y += 55f
+            rect
+        } else RectF()
+        codexRect = menuButton(canvas, w, y, 42f, "ЛЕТОПИСЬ И ПРАВИЛА", false)
+        y += 51f
+        settingsRect = menuButton(canvas, w, y, 42f, "НАСТРОЙКИ", false)
+        exitRect = RectF(24f, h - 52f, w - 24f, h - 16f)
+        drawCentered(canvas, "ВЫЙТИ", w / 2f, h - 29f, 8f, Color.rgb(123, 146, 149), true)
+        drawCentered(canvas, "ОДИНОЧНАЯ СТРАТЕГИЯ · БЕЗ ИНТЕРНЕТА", w / 2f, h - 66f, 7f, Color.rgb(100, 123, 128), false)
+    }
+
+    private fun drawNewGame(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawText(canvas, "НОВАЯ ИМПЕРИЯ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Выбери правила своей кампании", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
+        val panel = RectF(18f, h * 0.22f, w - 18f, h * 0.57f)
+        drawRound(canvas, panel, 15f, Color.rgb(28, 42, 49))
+        canvas.drawRoundRect(panel, 15f, 15f, panelStroke)
+        drawText(canvas, "РАЗМЕР КАРТЫ", panel.left + 16f, panel.top + 31f, 9f, Color.rgb(225, 187, 111), true)
+        val sizes = listOf("МАЛЕНЬКАЯ · 37 ГЕКСОВ", "СТАНДАРТНАЯ · 61 ГЕКС", "БОЛЬШАЯ · 91 ГЕКС")
+        drawText(canvas, sizes[mapRadiusChoice - 3], panel.left + 16f, panel.top + 61f, 11f * textScale, Color.rgb(245, 239, 222), true)
+        radiusMinusRect = choiceButton(canvas, RectF(panel.right - 95f, panel.top + 39f, panel.right - 59f, panel.top + 76f), "−")
+        radiusPlusRect = choiceButton(canvas, RectF(panel.right - 49f, panel.top + 39f, panel.right - 13f, panel.top + 76f), "+")
+        strokePaint.color = Color.rgb(76, 96, 93)
+        strokePaint.strokeWidth = 1f
+        canvas.drawLine(panel.left + 16f, panel.top + 97f, panel.right - 16f, panel.top + 97f, strokePaint)
+        drawText(canvas, "СЛОЖНОСТЬ", panel.left + 16f, panel.top + 130f, 9f, Color.rgb(225, 187, 111), true)
+        drawText(canvas, listOf("ПОСЕЛЕНЕЦ", "СТРАТЕГ", "ИМПЕРАТОР")[difficultyChoice],
+            panel.left + 16f, panel.top + 158f, 11f * textScale, Color.rgb(245, 239, 222), true)
+        val descriptions = listOf("Больше золота и слабые варвары", "Сбалансированное испытание", "Мало золота и сильные варвары")
+        drawText(canvas, descriptions[difficultyChoice], panel.left + 16f, panel.top + 180f, 8f, Color.rgb(154, 174, 172), false)
+        difficultyMinusRect = choiceButton(canvas, RectF(panel.right - 95f, panel.top + 139f, panel.right - 59f, panel.top + 176f), "−")
+        difficultyPlusRect = choiceButton(canvas, RectF(panel.right - 49f, panel.top + 139f, panel.right - 13f, panel.top + 176f), "+")
+        drawCentered(canvas, "МИР ГЕНЕРИРУЕТСЯ ЗАНОВО ДЛЯ КАЖДОЙ ПАРТИИ", w / 2f, panel.bottom + 27f, 7f, Color.rgb(136, 158, 158), false)
+        startRect = menuButton(canvas, w, h * 0.78f, 50f, "НАЧАТЬ ПОХОД", true)
+        backRect = menuButton(canvas, w, h * 0.78f + 61f, 40f, "НАЗАД", false)
+    }
+
+    private fun choiceButton(canvas: Canvas, rect: RectF, label: String): RectF {
+        drawRound(canvas, rect, 8f, Color.rgb(59, 79, 80))
+        drawCentered(canvas, label, rect.centerX(), rect.centerY() + 6f, 18f, Color.rgb(244, 223, 180), true)
+        return rect
+    }
+
+    private fun drawPause(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawCentered(canvas, "ПАУЗА", w / 2f, h * 0.32f, 26f * textScale, Color.rgb(245, 237, 214), true)
+        drawCentered(canvas, "ХОД " + game.turn + " · " + game.cities.size + " ГОРОДОВ", w / 2f, h * 0.36f, 8f, Color.rgb(148, 169, 169), false)
+        continueRect = menuButton(canvas, w, h * 0.45f, 48f, "ПРОДОЛЖИТЬ", true)
+        settingsRect = menuButton(canvas, w, h * 0.45f + 60f, 44f, "НАСТРОЙКИ", false)
+        codexRect = menuButton(canvas, w, h * 0.45f + 115f, 44f, "ЛЕТОПИСЬ", false)
+        newGameRect = menuButton(canvas, w, h * 0.45f + 170f, 44f, "СОХРАНИТЬ И В МЕНЮ", false)
+    }
+
+    private fun drawSettings(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawText(canvas, "НАСТРОЙКИ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Настрой интерфейс под себя", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
+        val rows = listOf("Контрастная тема" to highContrast, "Крупный текст" to largeText, "Тактильный отклик" to haptics)
+        var y = h * 0.25f
+        rows.forEachIndexed { index, pair ->
+            val rect = RectF(20f, y, w - 20f, y + 62f)
+            drawRound(canvas, rect, 11f, Color.rgb(30, 45, 51))
+            canvas.drawRoundRect(rect, 11f, 11f, panelStroke)
+            drawText(canvas, pair.first, rect.left + 14f, rect.centerY() + 4f, 10f * textScale, Color.rgb(241, 235, 218), true)
+            drawText(canvas, if (pair.second) "ВКЛ" else "ВЫКЛ", rect.right - 47f, rect.centerY() + 4f, 8f,
+                if (pair.second) Color.rgb(226, 186, 104) else Color.rgb(137, 154, 155), true)
+            when (index) {
+                0 -> paletteRect = rect
+                1 -> largeTextRect = rect
+                2 -> hapticsRect = rect
+            }
+            y += 74f
+        }
+        backRect = menuButton(canvas, w, h - 116f, 46f, "НАЗАД", true)
+    }
+
+    private fun drawCodex(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawText(canvas, "ЛЕТОПИСЬ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Пять законов молодого государства", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
+        val panel = RectF(18f, 105f, w - 18f, h - 140f)
+        drawRound(canvas, panel, 14f, Color.rgb(27, 41, 47))
+        canvas.drawRoundRect(panel, 14f, 14f, panelStroke)
+        val sections = listOf(
+            "01 · ОСНОВАНИЕ" to "Выбери поселенца, нажми ПЕРЕМЕСТИТЬ и коснись соседнего гекса. На равнине основай город.",
+            "02 · ЭКОНОМИКА" to "Города приносят золото, еду и науку. Еда растит население. Золото оплачивает найм и улучшения.",
+            "03 · АРМИЯ" to "Воины исследуют земли и защищают поселения. Варвары приближаются к городам и атакуют твои отряды.",
+            "04 · ТЕХНОЛОГИИ" to "Наука открывает земледелие, письмо, бронзу, колесо, архитектуру и математику.",
+            "05 · ПОБЕДА" to "Развивай экономику, расширяй границы и набирай очки. Три города — первая цель кампании."
+        )
+        var y = panel.top + 24f
+        sections.forEach { section ->
+            drawText(canvas, section.first, panel.left + 13f, y, 8f, Color.rgb(226, 187, 109), true)
+            y += 17f
+            var line = ""
+            section.second.split(" ").forEach { word ->
+                val candidate = if (line.isEmpty()) word else line + " " + word
+                if (candidate.length > 43) {
+                    drawText(canvas, line, panel.left + 13f, y, 7f, Color.rgb(205, 211, 199), false)
+                    y += 12f
+                    line = word
+                } else line = candidate
+            }
+            if (line.isNotEmpty()) {
+                drawText(canvas, line, panel.left + 13f, y, 7f, Color.rgb(205, 211, 199), false)
+                y += 12f
+            }
+            y += 12f
+        }
+        backRect = menuButton(canvas, w, h - 108f, 46f, "НАЗАД", true)
+    }
+
+    private fun startNewGame() {
+        game = GameEngine(mapRadiusChoice, difficultyChoice, Random.nextInt(1, Int.MAX_VALUE))
+        selectedHex = Hex(0, 0)
+        selectedUnitId = 1
+        moveMode = false
+        screen = AppScreen.GAME
+        saveGame()
+        feedback()
+    }
+
+    private fun continueGame() {
+        val raw = prefs.getString("campaign_save", null)
+        if (raw.isNullOrBlank()) {
+            hasSave = false
+            screen = AppScreen.NEW_GAME
+            return
+        }
+        try {
+            val data = JSONObject(raw)
+            val radius = data.optInt("radius", 4).coerceIn(3, 5)
+            val difficulty = data.optInt("difficulty", 1).coerceIn(0, 2)
+            val seed = data.optInt("seed", 2026)
+            val loaded = GameEngine(radius, difficulty, seed)
+            if (loaded.restoreSave(raw)) {
+                game = loaded
+                selectedHex = game.units.firstOrNull { it.owner == GameEngine.PLAYER }?.hex ?: Hex(0, 0)
+                selectedUnitId = game.units.firstOrNull { it.owner == GameEngine.PLAYER }?.id
+                screen = AppScreen.GAME
+            } else {
+                hasSave = false
+                screen = AppScreen.NEW_GAME
+            }
+        } catch (_: Exception) {
+            hasSave = false
+            screen = AppScreen.NEW_GAME
+        }
+    }
+
+    private fun saveGame() {
+        prefs.edit().putString("campaign_save", game.toSaveJson()).apply()
+        hasSave = true
+    }
+
+    private fun feedback() {
+        if (haptics) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+    }
+
+    private fun openInfo(target: AppScreen) {
+        lastInfoScreen = screen
+        screen = target
+    }
+
+    fun handleBack() {
+        when (screen) {
+            AppScreen.GAME -> { saveGame(); screen = AppScreen.PAUSE }
+            AppScreen.PAUSE -> screen = AppScreen.GAME
+            AppScreen.NEW_GAME -> screen = AppScreen.MENU
+            AppScreen.SETTINGS, AppScreen.CODEX -> screen = lastInfoScreen
+            AppScreen.MENU -> (context as? Activity)?.finish()
+        }
+        invalidate()
     }
 
     private fun drawHeader(canvas: Canvas, w: Float) {
         drawText(canvas, "EMPIRE  /  RISE", 18f, 24f, 10f, Color.rgb(232, 185, 91), true)
-        drawText(canvas, "Восхождение империй", 18f, 48f, 20f, Color.rgb(243, 240, 228), true)
+        drawText(canvas, "Восхождение империй", 18f, 48f, 20f * textScale, Color.rgb(243, 240, 228), true)
+        pauseRect = RectF(w - 48f, 12f, w - 12f, 49f)
+        drawRound(canvas, pauseRect, 9f, Color.rgb(42, 57, 62))
+        drawCentered(canvas, "Ⅱ", pauseRect.centerX(), pauseRect.centerY() + 6f, 16f, Color.rgb(236, 218, 183), true)
         val turnLabel = if (game.victory) "ПОБЕДА" else "ХОД ${game.turn}"
         val badge = RectF(w - 96f, 15f, w - 14f, 42f)
         drawRound(canvas, badge, 13f, Color.rgb(51, 65, 72))
@@ -476,7 +824,7 @@ private class CivilizationView(context: Context) : View(context) {
 
         val centerX = mapRect.centerX()
         val centerY = mapRect.centerY() + 8f
-        val radius = min((mapRect.width() - 34f) / 14f, (mapRect.height() - 37f) / 15.65f).coerceIn(11f, 25f)
+        val radius = min((mapRect.width() - 34f) / (3f * game.radius + 2f), (mapRect.height() - 37f) / (3.9f * game.radius)).coerceIn(9f, 25f)
         for (tile in game.tiles) {
             val point = hexCenter(tile.hex, centerX, centerY, radius)
             drawTile(canvas, tile, point.first, point.second, radius)
@@ -500,7 +848,7 @@ private class CivilizationView(context: Context) : View(context) {
                 fillPaint.color = Color.argb(130, 13, 23, 31)
                 canvas.drawPath(path, fillPaint)
             } else {
-                drawCentered(canvas, tile.terrain.marker, cx, cy + 4f, radius * 0.72f, Color.argb(225, 244, 241, 220), true)
+                drawTerrainArt(canvas, tile.terrain, cx, cy, radius)
                 tile.improvement?.let {
                     drawRound(canvas, RectF(cx - 10f, cy + radius * 0.33f, cx + 10f, cy + radius * 0.33f + 10f), 4f, Color.rgb(232, 185, 91))
                     drawCentered(canvas, if (it == Improvement.FARM) "F" else "M", cx, cy + radius * 0.33f + 7.5f, 7f, Color.rgb(32, 40, 37), true)
@@ -523,6 +871,69 @@ private class CivilizationView(context: Context) : View(context) {
             }
         } else {
             drawCentered(canvas, "?", cx, cy + 4f, radius * 0.6f, Color.rgb(82, 102, 111), true)
+        }
+    }
+
+
+    private fun drawTerrainArt(canvas: Canvas, terrain: Terrain, cx: Float, cy: Float, radius: Float) {
+        when (terrain) {
+            Terrain.PLAINS -> {
+                strokePaint.color = Color.argb(170, 226, 218, 164)
+                strokePaint.strokeWidth = 1f
+                canvas.drawLine(cx - radius * 0.45f, cy + radius * 0.18f, cx - radius * 0.18f, cy - radius * 0.15f, strokePaint)
+                canvas.drawLine(cx + radius * 0.12f, cy + radius * 0.28f, cx + radius * 0.42f, cy - radius * 0.08f, strokePaint)
+            }
+            Terrain.FOREST -> {
+                for (offset in listOf(-0.3f, 0f, 0.3f)) {
+                    val tx = cx + radius * offset
+                    fillPaint.color = Color.rgb(33, 75, 52)
+                    val tree = Path().apply {
+                        moveTo(tx, cy - radius * 0.46f)
+                        lineTo(tx - radius * 0.21f, cy + radius * 0.13f)
+                        lineTo(tx + radius * 0.21f, cy + radius * 0.13f)
+                        close()
+                    }
+                    canvas.drawPath(tree, fillPaint)
+                }
+            }
+            Terrain.HILLS -> {
+                strokePaint.color = Color.argb(205, 232, 204, 145)
+                strokePaint.strokeWidth = 2f
+                canvas.drawArc(RectF(cx - radius * 0.43f, cy - radius * 0.12f, cx + radius * 0.02f, cy + radius * 0.34f), 190f, 160f, false, strokePaint)
+                canvas.drawArc(RectF(cx - radius * 0.03f, cy - radius * 0.32f, cx + radius * 0.43f, cy + radius * 0.14f), 190f, 160f, false, strokePaint)
+            }
+            Terrain.MOUNTAIN -> {
+                fillPaint.color = Color.rgb(220, 218, 202)
+                val peak = Path().apply {
+                    moveTo(cx - radius * 0.48f, cy + radius * 0.3f)
+                    lineTo(cx - radius * 0.04f, cy - radius * 0.48f)
+                    lineTo(cx + radius * 0.48f, cy + radius * 0.3f)
+                    close()
+                }
+                canvas.drawPath(peak, fillPaint)
+                fillPaint.color = Color.rgb(111, 121, 127)
+                val shade = Path().apply {
+                    moveTo(cx - radius * 0.18f, cy - radius * 0.22f)
+                    lineTo(cx - radius * 0.04f, cy - radius * 0.48f)
+                    lineTo(cx + radius * 0.16f, cy - radius * 0.17f)
+                    lineTo(cx + radius * 0.02f, cy - radius * 0.08f)
+                    close()
+                }
+                canvas.drawPath(shade, fillPaint)
+            }
+            Terrain.WATER -> {
+                strokePaint.color = Color.argb(195, 178, 218, 226)
+                strokePaint.strokeWidth = 1.4f
+                for (offset in listOf(-0.22f, 0f, 0.22f)) {
+                    val y = cy + radius * offset
+                    canvas.drawArc(RectF(cx - radius * 0.4f, y - 3f, cx + radius * 0.4f, y + 3f), 0f, 180f, false, strokePaint)
+                }
+            }
+            Terrain.DESERT -> {
+                fillPaint.color = Color.argb(160, 239, 211, 153)
+                canvas.drawCircle(cx - radius * 0.24f, cy - radius * 0.13f, 1.3f, fillPaint)
+                canvas.drawCircle(cx + radius * 0.22f, cy + radius * 0.13f, 1.5f, fillPaint)
+            }
         }
     }
 
@@ -643,6 +1054,8 @@ private class CivilizationView(context: Context) : View(context) {
             Action.MINE -> game.buildImprovement(selectedHex, Improvement.MINE)
             Action.NONE -> Unit
         }
+        saveGame()
+        feedback()
         invalidate()
     }
 
@@ -651,6 +1064,7 @@ private class CivilizationView(context: Context) : View(context) {
             val moved = game.moveUnit(selectedUnitId, hex)
             moveMode = false
             if (moved) selectedHex = game.unitById(selectedUnitId)?.hex ?: hex
+            saveGame()
             invalidate()
             return
         }
@@ -669,27 +1083,68 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP) {
-            val x = event.x / densityScale
-            val y = event.y / densityScale
-            when {
+        if (event.action != MotionEvent.ACTION_UP) return true
+        val x = event.x / densityScale
+        val y = event.y / densityScale
+        when (screen) {
+            AppScreen.MENU -> when {
+                newGameRect.contains(x, y) -> screen = AppScreen.NEW_GAME
+                continueRect.contains(x, y) -> continueGame()
+                codexRect.contains(x, y) -> openInfo(AppScreen.CODEX)
+                settingsRect.contains(x, y) -> openInfo(AppScreen.SETTINGS)
+                exitRect.contains(x, y) -> (context as? Activity)?.finish()
+            }
+            AppScreen.NEW_GAME -> when {
+                radiusMinusRect.contains(x, y) -> mapRadiusChoice = (mapRadiusChoice - 1).coerceAtLeast(3)
+                radiusPlusRect.contains(x, y) -> mapRadiusChoice = (mapRadiusChoice + 1).coerceAtMost(5)
+                difficultyMinusRect.contains(x, y) -> difficultyChoice = (difficultyChoice - 1).coerceAtLeast(0)
+                difficultyPlusRect.contains(x, y) -> difficultyChoice = (difficultyChoice + 1).coerceAtMost(2)
+                startRect.contains(x, y) -> startNewGame()
+                backRect.contains(x, y) -> screen = AppScreen.MENU
+            }
+            AppScreen.GAME -> when {
+                pauseRect.contains(x, y) -> { saveGame(); screen = AppScreen.PAUSE }
                 endTurnRect.contains(x, y) -> {
                     if (!game.victory) game.endTurn()
                     moveMode = false
-                    invalidate()
+                    saveGame()
+                    feedback()
                 }
                 leftButton.rect.contains(x, y) -> handleAction(leftButton)
                 rightButton.rect.contains(x, y) -> handleAction(rightButton)
                 mapRect.contains(x, y) -> hitTestMap(x, y)?.let { selectMapHex(it) }
             }
+            AppScreen.PAUSE -> when {
+                continueRect.contains(x, y) -> screen = AppScreen.GAME
+                settingsRect.contains(x, y) -> openInfo(AppScreen.SETTINGS)
+                codexRect.contains(x, y) -> openInfo(AppScreen.CODEX)
+                newGameRect.contains(x, y) -> { saveGame(); screen = AppScreen.MENU }
+            }
+            AppScreen.SETTINGS -> when {
+                paletteRect.contains(x, y) -> {
+                    highContrast = !highContrast
+                    prefs.edit().putBoolean("high_contrast", highContrast).apply()
+                }
+                largeTextRect.contains(x, y) -> {
+                    largeText = !largeText
+                    prefs.edit().putBoolean("large_text", largeText).apply()
+                }
+                hapticsRect.contains(x, y) -> {
+                    haptics = !haptics
+                    prefs.edit().putBoolean("haptics", haptics).apply()
+                }
+                backRect.contains(x, y) -> screen = lastInfoScreen
+            }
+            AppScreen.CODEX -> if (backRect.contains(x, y)) screen = lastInfoScreen
         }
+        invalidate()
         return true
     }
 
     private fun hitTestMap(x: Float, y: Float): Hex? {
         val centerX = mapRect.centerX()
         val centerY = mapRect.centerY() + 8f
-        val radius = min((mapRect.width() - 34f) / 14f, (mapRect.height() - 37f) / 15.65f).coerceIn(11f, 25f)
+        val radius = min((mapRect.width() - 34f) / (3f * game.radius + 2f), (mapRect.height() - 37f) / (3.9f * game.radius)).coerceIn(9f, 25f)
         return game.tiles.asReversed().firstOrNull { tile ->
             val point = hexCenter(tile.hex, centerX, centerY, radius)
             val dx = abs(x - point.first)

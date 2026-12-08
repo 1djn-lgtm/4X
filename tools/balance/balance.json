@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "turn_income": {
+    "gold_per_city": 3,
+    "food_per_city": 2,
+    "science_per_city": 3,
+    "farm_food": 1,
+    "mine_gold": 1
+  },
+  "costs": {
+    "warrior": 25,
+    "settler": 45,
+    "farm": 12,
+    "mine": 12
+  },
+  "growth": {
+    "food_per_population": 12,
+    "population_cap": 6
+  },
+  "research": [
+    {"name": "Земледелие", "science": 12},
+    {"name": "Гончарное дело", "science": 28},
+    {"name": "Письменность", "science": 50},
+    {"name": "Обработка бронзы", "science": 78},
+    {"name": "Колесо", "science": 112},
+    {"name": "Архитектура", "science": 155},
+    {"name": "Математика", "science": 205}
+  ]
+}

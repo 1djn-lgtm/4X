@@ -1,0 +1,91 @@
+# Empire: Rise — visual and gameplay design
+
+## Art direction
+
+**Theme:** an atlas of a young civilization — a mix of a historical map, engraving, and a premium tabletop strategy game.
+
+**Palette**
+- Night slate (#0D141B): background and large surfaces.
+- Deep pine (#183B35): forests and friendly territory.
+- Old gold (#C29246): primary actions, rewards, and active states.
+- Parchment (#F1E8D2): primary text.
+- Copper (#A76B45): danger and military actions.
+- Mist (#53676B): secondary labels.
+
+**Map graphics**
+- Axial hex grid with thin dark borders.
+- Terrain differs through both colour and silhouette: trees, mountain peaks, hills, waves, grass and sand.
+- Cities use a gold settlement mark; units use circular faction tokens, unit symbols and health pips.
+- Undiscovered cells are hidden; explored cells outside current sight are darkened.
+- Selected hexes use a gold outline. Available actions are visually distinct from secondary information.
+
+## Information architecture
+
+### Main menu
+1. New Empire.
+2. Continue Campaign when a save exists.
+3. Chronicle and Rules.
+4. Settings.
+5. Exit.
+
+### New campaign setup
+- Map size: small (radius 3), standard (4), large (5).
+- Difficulty: Settler, Strategist, Emperor.
+- Random seed for reproducible world generation.
+
+### Game screen
+- Header: turn, gold, food, science and pause.
+- Main area: map, selected hex and fog of war.
+- Context panel: selected unit, city or terrain.
+- Orders panel: movement, city founding, combat, recruitment and improvements.
+- Bottom action: end turn and collect income.
+
+### Pause
+- Resume.
+- Settings.
+- Chronicle.
+- Save and return to menu.
+
+### Settings
+- High-contrast theme.
+- Large text.
+- Haptic feedback.
+
+## Core campaign loop
+
+Explore → choose a site → found a city → produce resources → grow population → research → defend with an army → expand. Cities produce income, farms add food, and mines add gold. Barbarians create early military pressure.
+
+## Initial economy targets
+
+| System | Value |
+|---|---:|
+| Gold per city each turn | 3 |
+| Food per city each turn | 2 |
+| Science per city each turn | 3 |
+| Farm | +1 food each turn |
+| Mine | +1 gold each turn |
+| Warrior | 25 gold |
+| Settler | 45 gold |
+| Farm / mine | 12 gold |
+| Population growth | 12 food per population |
+
+These values are initial prototype targets, not a final balance. The Python simulator checks the progression curve.
+
+## Roadmap
+
+**Milestone 0.2 — foundations:** main menu, campaign setup, variable map sizes and difficulty, save/load, native C++ hex kernel, Python balance tool and JavaScript map preview.
+
+**Milestone 0.3 — strategic depth:** rival civilizations, AI opponents, diplomacy, city-states, trade routes, strategic resources, more buildings and units.
+
+**Milestone 0.4 — world simulation:** biomes, rivers, coastlines, natural wonders, events, campaigns and science/culture/domination victory paths.
+
+**Milestone 0.5 — polish:** music and sound layers, tutorial, event journal, statistics screen, optional cloud sync with explicit consent, and testing on different screen sizes.
+
+## UX principles
+- All primary actions should be reachable with one hand.
+- Primary touch targets should be at least 44 dp high.
+- Prices are shown before purchases.
+- Ending a turn always requires an explicit action.
+- Important actions auto-save.
+- Accessibility settings affect the live interface.
+- The game is offline and requests no unnecessary permissions.
