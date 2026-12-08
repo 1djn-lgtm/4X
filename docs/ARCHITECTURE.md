@@ -1,16 +1,16 @@
 # Architecture by language
 
-There is no HTML implementation in the repository: the first Android prototype was already written in Kotlin. The project is therefore split by the role each language performs, rather than inventing a fake HTML-to-four-languages conversion.
+HTML is not the source of the Android game: the original mobile prototype was already written in Kotlin. The app remains native Android and the project assigns each language to an appropriate role.
 
-- **Kotlin** — Android application, UI, game state, touch controls and save/load.
-- **C++17 (Android NDK/JNI)** — fast deterministic hex-grid operations: axial distance and seeded terrain rolls. Kotlin includes a fallback if the native library is unavailable.
-- **Python 3** — external game-balance tools, economy simulation and progression checks. Python is not embedded in the APK.
-- **JavaScript (Node.js)** — browser-free SVG map preview and development data checks. This is a developer tool, not an Android WebView wrapper.
-
-This keeps the mobile app native and avoids starting Python or JavaScript runtimes on the phone for basic UI.
+- **Kotlin** — Android app, Canvas rendering, turn loop, AI rivals, diplomacy, trade, city ownership, technology progression, save/load and touch interaction.
+- **C++17 (Android NDK/JNI)** — deterministic axial-hex distance and seeded map helpers. The app keeps Kotlin fallbacks if the native library is not available.
+- **Python 3** — offline economy simulator and design validation for research thresholds, rival archetypes and diplomacy contracts.
+- **JavaScript (Node.js)** — developer-time SVG map preview with biomes and resource markers. It is not an embedded WebView and is not required by the APK.
 
 ## Data flow
 
-seed + axial coordinates → C++ deterministic helpers → Kotlin world model → Android Canvas.
+Campaign seed and axial coordinates → C++ deterministic helpers → Kotlin world model → Android Canvas.
 
-Development tools read the same initial economy rules from tools/balance/balance.json to validate balance and visualize sample maps.
+Player and rival state (treasury, research, cities, units, relations and treaty timers) → versioned JSON snapshot → Android SharedPreferences.
+
+Balance rules and nation archetypes → Python validation. Map samples → JavaScript SVG preview.

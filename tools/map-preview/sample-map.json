@@ -2,12 +2,13 @@
   {
     "q": -3,
     "r": 0,
-    "terrain": "water"
+    "terrain": "plains",
+    "resource": "wheat"
   },
   {
     "q": -3,
     "r": 1,
-    "terrain": "plains"
+    "terrain": "tundra"
   },
   {
     "q": -3,
@@ -17,87 +18,89 @@
   {
     "q": -3,
     "r": 3,
-    "terrain": "hills"
+    "terrain": "mountain"
   },
   {
     "q": -2,
     "r": -1,
-    "terrain": "desert"
-  },
-  {
-    "q": -2,
-    "r": 0,
-    "terrain": "forest"
-  },
-  {
-    "q": -2,
-    "r": 1,
     "terrain": "hills"
   },
   {
     "q": -2,
+    "r": 0,
+    "terrain": "plains"
+  },
+  {
+    "q": -2,
+    "r": 1,
+    "terrain": "tundra"
+  },
+  {
+    "q": -2,
     "r": 2,
-    "terrain": "mountain"
+    "terrain": "desert"
   },
   {
     "q": -2,
     "r": 3,
-    "terrain": "desert"
-  },
-  {
-    "q": -1,
-    "r": -2,
-    "terrain": "hills"
-  },
-  {
-    "q": -1,
-    "r": -1,
-    "terrain": "forest"
-  },
-  {
-    "q": -1,
-    "r": 0,
     "terrain": "water"
   },
   {
     "q": -1,
+    "r": -2,
+    "terrain": "hills",
+    "resource": "iron"
+  },
+  {
+    "q": -1,
+    "r": -1,
+    "terrain": "plains"
+  },
+  {
+    "q": -1,
+    "r": 0,
+    "terrain": "tundra"
+  },
+  {
+    "q": -1,
     "r": 1,
-    "terrain": "hills"
+    "terrain": "jungle"
   },
   {
     "q": -1,
     "r": 2,
-    "terrain": "plains"
+    "terrain": "water"
   },
   {
     "q": -1,
     "r": 3,
-    "terrain": "mountain"
-  },
-  {
-    "q": 0,
-    "r": -3,
-    "terrain": "forest"
-  },
-  {
-    "q": 0,
-    "r": -2,
-    "terrain": "desert"
-  },
-  {
-    "q": 0,
-    "r": -1,
-    "terrain": "plains"
-  },
-  {
-    "q": 0,
-    "r": 0,
     "terrain": "hills"
   },
   {
     "q": 0,
-    "r": 1,
+    "r": -3,
     "terrain": "plains"
+  },
+  {
+    "q": 0,
+    "r": -2,
+    "terrain": "marsh"
+  },
+  {
+    "q": 0,
+    "r": -1,
+    "terrain": "jungle"
+  },
+  {
+    "q": 0,
+    "r": 0,
+    "terrain": "water",
+    "resource": "horses"
+  },
+  {
+    "q": 0,
+    "r": 1,
+    "terrain": "hills"
   },
   {
     "q": 0,
@@ -107,22 +110,22 @@
   {
     "q": 0,
     "r": 3,
-    "terrain": "mountain"
+    "terrain": "marsh"
   },
   {
     "q": 1,
     "r": -3,
-    "terrain": "water"
+    "terrain": "jungle"
   },
   {
     "q": 1,
     "r": -2,
-    "terrain": "plains"
+    "terrain": "water"
   },
   {
     "q": 1,
     "r": -1,
-    "terrain": "hills"
+    "terrain": "mountain"
   },
   {
     "q": 1,
@@ -132,22 +135,23 @@
   {
     "q": 1,
     "r": 1,
-    "terrain": "desert"
+    "terrain": "marsh"
   },
   {
     "q": 1,
     "r": 2,
-    "terrain": "hills"
+    "terrain": "jungle",
+    "resource": "gems"
   },
   {
     "q": 2,
     "r": -3,
-    "terrain": "mountain"
+    "terrain": "desert"
   },
   {
     "q": 2,
     "r": -2,
-    "terrain": "plains"
+    "terrain": "mountain"
   },
   {
     "q": 2,
@@ -157,31 +161,32 @@
   {
     "q": 2,
     "r": 0,
-    "terrain": "plains"
+    "terrain": "marsh"
   },
   {
     "q": 2,
     "r": 1,
-    "terrain": "desert"
+    "terrain": "tundra"
   },
   {
     "q": 3,
     "r": -3,
-    "terrain": "water"
-  },
-  {
-    "q": 3,
-    "r": -2,
     "terrain": "desert"
   },
   {
     "q": 3,
-    "r": -1,
+    "r": -2,
     "terrain": "mountain"
   },
   {
     "q": 3,
+    "r": -1,
+    "terrain": "forest"
+  },
+  {
+    "q": 3,
     "r": 0,
-    "terrain": "hills"
+    "terrain": "plains",
+    "resource": "fish"
   }
 ]

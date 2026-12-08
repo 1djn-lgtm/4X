@@ -49,7 +49,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Empire-Rise-0.2-Android-APK
+          name: Empire-Rise-0.3-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
@@ -60,12 +60,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
-          if gh release view mobile-v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload mobile-v0.2.0 "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view mobile-v0.3.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload mobile-v0.3.0 "$APK" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create mobile-v0.2.0 "$APK" \
+            gh release create mobile-v0.3.0 "$APK" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Empire: Rise — Android 0.2.0" \
-              --notes "Тестовая версия 0.2.0. Нативное ядро C++ и Kotlin-клиент; APK подписан стандартным debug-ключом." \
+              --title "Empire: Rise — Android 0.3.0" \
+              --notes "Тестовая версия 0.3.0: AI-соперники, дипломатия, торговля и расширенная карта. APK подписан стандартным debug-ключом." \
               --prerelease
           fi

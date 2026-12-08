@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Browser-free hex map preview generator.
- * Input: JSON array of {q, r, terrain}; output: SVG.
+ * Input: JSON array of {q, r, terrain, resource?}; output: SVG.
  *
  * Example:
  *   node tools/map-preview/preview.js tools/map-preview/sample-map.json /tmp/empire-map.svg
@@ -16,6 +16,17 @@ const COLORS = {
   mountain: "#8b969b",
   water: "#397da0",
   desert: "#c5a36d",
+  jungle: "#396f42",
+  tundra: "#849d9d",
+  marsh: "#4f7562",
+};
+
+const RESOURCE_MARKERS = {
+  wheat: "W",
+  iron: "Fe",
+  horses: "H",
+  gems: "G",
+  fish: "~",
 };
 
 function hexPoint(q, r, size, offsetX, offsetY) {
@@ -41,6 +52,9 @@ function renderMap(tiles, size = 25) {
     if (!Number.isInteger(tile.q) || !Number.isInteger(tile.r) || !COLORS[tile.terrain]) {
       throw new Error("Invalid tile: " + JSON.stringify(tile));
     }
+    if (tile.resource && !RESOURCE_MARKERS[tile.resource]) {
+      throw new Error("Unknown resource: " + tile.resource);
+    }
   }
   const extent = tiles.map(tile => hexPoint(tile.q, tile.r, size, 0, 0));
   const pad = size + 8;
@@ -53,9 +67,16 @@ function renderMap(tiles, size = 25) {
   const polygons = tiles.map(tile => {
     const point = hexPoint(tile.q, tile.r, size, -minX, -minY);
     const points = hexVertices(point[0], point[1], size - 1);
-    const title = tile.terrain + " (" + tile.q + ", " + tile.r + ")";
+    const title = tile.terrain + (tile.resource ? " · " + tile.resource : "") +
+      " (" + tile.q + ", " + tile.r + ")";
+    const marker = tile.resource
+      ? '<circle cx="' + (point[0] + size * 0.42) + '" cy="' + (point[1] + size * 0.43) +
+        '" r="7" fill="#263e3a"/><text x="' + (point[0] + size * 0.42) + '" y="' +
+        (point[1] + size * 0.43 + 3) + '" text-anchor="middle" font-size="7" fill="#f3d9a1">' +
+        RESOURCE_MARKERS[tile.resource] + '</text>'
+      : "";
     return '<polygon points="' + points + '" fill="' + COLORS[tile.terrain] +
-      '" stroke="#1b3035" stroke-width="1.5"><title>' + title + '</title></polygon>';
+      '" stroke="#1b3035" stroke-width="1.5"><title>' + title + '</title></polygon>' + marker;
   }).join("\n");
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height +

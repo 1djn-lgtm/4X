@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "player": {
+    "id": 1,
+    "name": "Аурелия",
+    "archetype": "созидатели"
+  },
+  "rivals": [
+    {
+      "id": 10,
+      "name": "Вестмарк",
+      "archetype": "торговцы",
+      "aggression": 28,
+      "commerce": 92,
+      "research": 48,
+      "initial_relation": 12
+    },
+    {
+      "id": 11,
+      "name": "Сильванор",
+      "archetype": "учёные",
+      "aggression": 34,
+      "commerce": 52,
+      "research": 94,
+      "initial_relation": 4
+    },
+    {
+      "id": 12,
+      "name": "Кара-Джар",
+      "archetype": "милитаристы",
+      "aggression": 88,
+      "commerce": 42,
+      "research": 38,
+      "initial_relation": -8
+    }
+  ],
+  "diplomatic_rules": {
+    "trade": {
+      "cost": 15,
+      "duration_turns": 10,
+      "gold_per_turn": 2,
+      "science_per_turn": 1
+    },
+    "non_aggression": {
+      "cost": 10,
+      "duration_turns": 10,
+      "minimum_relation": -35
+    },
+    "alliance": {
+      "duration_turns": 15,
+      "minimum_relation": 55,
+      "requires_trade": true,
+      "requires_non_aggression": true
+    },
+    "gift": {
+      "cost": 20,
+      "relation_gain": 22
+    },
+    "peace": {
+      "tribute_when_outmatched": 35,
+      "tribute_otherwise": 15
+    }
+  },
+  "ai_rules": {
+    "settler_city_spacing_hexes": 3,
+    "city_population_cap": 6,
+    "warmonger_border_pressure_distance": 3,
+    "warmonger_relation_loss_per_turn": 2,
+    "war_declaration_relation_threshold": -58
+  }
+}

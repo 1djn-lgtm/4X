@@ -37,36 +37,40 @@ class MainActivity : Activity() {
     }
 }
 
-private data class Hex(val q: Int, val r: Int)
+internal data class Hex(val q: Int, val r: Int)
 
-private enum class Terrain(val title: String, val marker: String, val color: Int) {
+internal enum class Terrain(val title: String, val marker: String, val color: Int) {
     PLAINS("Равнина", "·", Color.rgb(105, 145, 91)),
     FOREST("Лес", "♣", Color.rgb(48, 105, 72)),
     HILLS("Холмы", "⌃", Color.rgb(153, 133, 87)),
     MOUNTAIN("Горы", "▲", Color.rgb(119, 130, 139)),
     WATER("Вода", "≈", Color.rgb(54, 119, 158)),
-    DESERT("Пустыня", "∙", Color.rgb(194, 160, 102))
+    DESERT("Пустыня", "∙", Color.rgb(194, 160, 102)),
+    JUNGLE("Джунгли", "♣", Color.rgb(57, 111, 66)),
+    TUNDRA("Тундра", "❄", Color.rgb(132, 157, 157)),
+    MARSH("Болото", "≋", Color.rgb(79, 117, 98))
 }
 
-private enum class UnitKind(val title: String, val marker: String) {
+internal enum class UnitKind(val title: String, val marker: String) {
     SETTLER("Поселенец", "С"),
     WARRIOR("Воин", "В"),
     BARBARIAN("Варвар", "!")
 }
 
-private enum class Improvement(val title: String) {
+internal enum class Improvement(val title: String) {
     FARM("Ферма"), MINE("Рудник")
 }
 
-private data class Tile(
+internal data class Tile(
     val hex: Hex,
     var terrain: Terrain,
     var discovered: Boolean = false,
     var visible: Boolean = false,
-    var improvement: Improvement? = null
+    var improvement: Improvement? = null,
+    var resource: StrategicResource? = null
 )
 
-private data class GameUnit(
+internal data class GameUnit(
     val id: Int,
     val kind: UnitKind,
     var hex: Hex,
@@ -75,14 +79,16 @@ private data class GameUnit(
     var moves: Int = 1
 )
 
-private data class City(
+internal data class City(
     val id: Int,
     val name: String,
     val hex: Hex,
-    var population: Int = 1
+    var population: Int = 1,
+    var owner: Int = GameEngine.PLAYER,
+    var defense: Int = 3
 )
 
-private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed: Int = 2026) {
+internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed: Int = 2026) {
     companion object {
         const val PLAYER = 1
         const val BARBARIANS = 2
@@ -96,6 +102,7 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
     val units = mutableListOf<GameUnit>()
     val cities = mutableListOf<City>()
     val technologies = mutableListOf<String>()
+    val rivals = mutableListOf<RivalNation>()
 
     var turn = 1
         private set
@@ -115,17 +122,28 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
 
     private val techTree = listOf(
         "Земледелие" to 12,
-        "Гончарное дело" to 28,
-        "Письменность" to 50,
-        "Обработка бронзы" to 78,
-        "Колесо" to 112
+        "Гончарное дело" to 24,
+        "Письменность" to 42,
+        "Обработка бронзы" to 64,
+        "Колесо" to 88,
+        "Валюта" to 116,
+        "Архитектура" to 148,
+        "Математика" to 184,
+        "Инженерное дело" to 222,
+        "Образование" to 264,
+        "Компас" to 310,
+        "Банковское дело" to 360,
+        "Порох" to 420,
+        "Печатный станок" to 490,
+        "Астрономия" to 570
     )
 
     init {
         generateMap()
         units += GameUnit(nextUnitId++, UnitKind.SETTLER, Hex(0, 0), PLAYER)
         units += GameUnit(nextUnitId++, UnitKind.WARRIOR, Hex(0, 1), PLAYER)
-        units += GameUnit(nextUnitId++, UnitKind.BARBARIAN, Hex(radius, 0), BARBARIANS, hp = if (difficulty == 2) 3 else 2)
+        units += GameUnit(nextUnitId++, UnitKind.BARBARIAN, Hex(0, -radius), BARBARIANS, hp = if (difficulty == 2) 3 else 2)
+        setupRivalCivilizations()
         updateVisibility()
     }
 
@@ -150,12 +168,12 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             return
         }
         val names = listOf("Новгород", "Рассвет", "Златоград", "Северин", "Аурелия")
-        val name = names[cities.size % names.size]
-        cities += City(nextCityId++, name, settler.hex)
+        val name = names[playerCities().size % names.size]
+        cities += City(nextCityId++, name, settler.hex, owner = PLAYER)
         units.remove(settler)
         message = "$name основан! Город приносит ресурсы каждый ход"
         updateVisibility()
-        if (cities.size >= 3) {
+        if (cities.count { it.owner == PLAYER } >= 3) {
             victory = true
             message = "Победа! Твоя цивилизация основала три города"
         }
@@ -166,8 +184,10 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
         if (distance(unit.hex, target) != 1) return false
         val targetTile = tile(target) ?: return false
         if (targetTile.terrain == Terrain.WATER || targetTile.terrain == Terrain.MOUNTAIN) return false
-        if (unitAt(target, PLAYER) != null || cityAt(target) != null) return false
-        if (unitAt(target, BARBARIANS) != null) return unit.kind == UnitKind.WARRIOR
+        if (unitAt(target, PLAYER) != null || cities.any { it.hex == target }) return false
+        val enemyUnit = unitAt(target)
+        if (enemyUnit != null) return unit.kind == UnitKind.WARRIOR &&
+            (enemyUnit.owner == BARBARIANS || rivals.any { it.profile.id == enemyUnit.owner && it.atWar })
         return true
     }
 
@@ -177,9 +197,10 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             message = "Нельзя перейти на эту клетку"
             return false
         }
-        val barbarian = unitAt(target, BARBARIANS)
-        if (barbarian != null) {
-            attack(unit, barbarian)
+        val enemy = unitAt(target)
+        if (enemy != null && (enemy.owner == BARBARIANS || rivals.any { it.profile.id == enemy.owner && it.atWar })) {
+            attack(unit, enemy)
+            updateVisibility()
             return true
         }
         unit.hex = target
@@ -189,14 +210,49 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
         return true
     }
 
+    fun canSiege(unit: GameUnit?): Boolean =
+        unit != null && unit.owner == PLAYER && unit.kind == UnitKind.WARRIOR && unit.moves > 0 &&
+            cities.any { city -> city.owner != PLAYER && distance(city.hex, unit.hex) == 1 &&
+                rivals.any { it.profile.id == city.owner && it.atWar } }
+
+    fun siegeNearestCity(unitId: Int?): Boolean {
+        val unit = unitById(unitId) ?: return false
+        if (!canSiege(unit)) return false
+        val target = cities.firstOrNull { city ->
+            city.owner != PLAYER && distance(city.hex, unit.hex) == 1 &&
+                rivals.any { it.profile.id == city.owner && it.atWar }
+        } ?: return false
+        target.defense -= 1
+        unit.moves = 0
+        if (target.defense <= 0) {
+            val formerOwner = target.owner
+            target.owner = PLAYER
+            target.defense = 3
+            rivalById(formerOwner)?.let { it.lastAction = "Город " + target.name + " потерян в результате осады" }
+            message = "Город " + target.name + " взят! Теперь он принадлежит тебе"
+            if (playerCities().size >= 3) {
+                victory = true
+                message = "Победа! Твоя держава контролирует три города"
+            }
+        } else {
+            message = "Осада " + target.name + ": оборона " + target.defense + "/3"
+        }
+        updateVisibility()
+        return true
+    }
+
     fun canAttack(unit: GameUnit?): Boolean =
         unit != null && unit.owner == PLAYER && unit.kind == UnitKind.WARRIOR &&
-            unit.moves > 0 && units.any { it.owner == BARBARIANS && distance(it.hex, unit.hex) == 1 }
+            unit.moves > 0 && units.any { enemy ->
+                distance(enemy.hex, unit.hex) == 1 &&
+                    (enemy.owner == BARBARIANS || rivals.any { it.profile.id == enemy.owner && it.atWar })
+            }
 
     fun attackNearest(unitId: Int?) {
         val unit = unitById(unitId) ?: return
-        val target = units.firstOrNull {
-            it.owner == BARBARIANS && distance(it.hex, unit.hex) == 1
+        val target = units.firstOrNull { enemy ->
+            distance(enemy.hex, unit.hex) == 1 &&
+                (enemy.owner == BARBARIANS || rivals.any { it.profile.id == enemy.owner && it.atWar })
         }
         if (target == null || !canAttack(unit)) {
             message = "Рядом нет доступной цели"
@@ -207,13 +263,16 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
     }
 
     private fun attack(attacker: GameUnit, defender: GameUnit) {
-        defender.hp -= 1
+        val attackerDamage = if (attacker.owner == PLAYER) {
+            if ("Порох" in technologies) 2 else 1
+        } else if ((rivalById(attacker.owner)?.techLevel ?: 0) >= 13) 2 else 1
+        defender.hp -= attackerDamage
         attacker.moves = 0
         if (defender.hp <= 0) {
             units.remove(defender)
             if (attacker.owner == PLAYER) {
-                gold += 8
-                message = "Варвар побеждён! Найдено 8 золота"
+                gold += if (defender.owner == BARBARIANS) 8 else 4
+                message = if (defender.owner == BARBARIANS) "Варвар побеждён! Найдено 8 золота" else "Вражеский отряд выведен из строя"
             } else {
                 message = "Варвары атаковали твой отряд"
             }
@@ -225,7 +284,7 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
     fun rest(unitId: Int?) {
         val unit = unitById(unitId) ?: return
         if (unit.owner != PLAYER || unit.kind != UnitKind.WARRIOR) return
-        unit.hp = 2
+        unit.hp = maxUnitHp(unit)
         unit.moves = 0
         message = "Воин укрепился и восстановил силы"
     }
@@ -234,7 +293,7 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
         val t = tile(hex) ?: return false
         if (!t.discovered || t.terrain == Terrain.WATER || t.terrain == Terrain.MOUNTAIN || t.improvement != null) return false
         if (unitAt(hex, PLAYER) != null || cityAt(hex) != null) return false
-        return cities.any { distance(it.hex, hex) <= 1 }
+        return playerCities().any { distance(it.hex, hex) <= 1 }
     }
 
     fun buildImprovement(hex: Hex, improvement: Improvement) {
@@ -242,17 +301,18 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             message = "Улучшения строятся рядом с твоими городами"
             return
         }
-        if (gold < 12) {
-            message = "Не хватает золота: нужно 12"
+        val cost = if ("Инженерное дело" in technologies) 8 else 12
+        if (gold < cost) {
+            message = "Не хватает золота: нужно " + cost
             return
         }
         tile(hex)?.improvement = improvement
-        gold -= 12
+        gold -= cost
         message = if (improvement == Improvement.FARM) "Ферма построена: +1 еды за ход" else "Рудник построен: +1 золота за ход"
     }
 
     fun recruit(cityId: Int?, kind: UnitKind) {
-        val city = cities.firstOrNull { it.id == cityId } ?: return
+        val city = cities.firstOrNull { it.id == cityId && it.owner == PLAYER } ?: return
         val cost = if (kind == UnitKind.WARRIOR) 25 else 45
         if (gold < cost) {
             message = "Не хватает золота: нужно $cost"
@@ -269,7 +329,8 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             return
         }
         gold -= cost
-        val created = GameUnit(nextUnitId++, kind, spawn, PLAYER)
+        val created = GameUnit(nextUnitId++, kind, spawn, PLAYER,
+            hp = if (kind == UnitKind.WARRIOR && "Обработка бронзы" in technologies) 3 else 2)
         units += created
         message = if (kind == UnitKind.WARRIOR) "Новый воин готов к походу" else "Новый поселенец готов основать город"
         updateVisibility()
@@ -278,23 +339,41 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
     fun endTurn() {
         if (victory) return
         turn += 1
-        val farms = tiles.count { it.improvement == Improvement.FARM }
-        val mines = tiles.count { it.improvement == Improvement.MINE }
-        val population = cities.sumOf { it.population }
-        food += cities.size * 2 + farms
-        gold += cities.size * 3 + mines
-        science += cities.size * 3
+        val ownedCities = playerCities()
+        val population = ownedCities.sumOf { it.population }
+        val controlledResources = tiles.filter { tile ->
+            tile.resource != null && ownedCities.any { distance(it.hex, tile.hex) <= 1 }
+        }.mapNotNull { it.resource }
+        val farmCount = tiles.count { it.improvement == Improvement.FARM }
+        val mineCount = tiles.count { it.improvement == Improvement.MINE }
+        val wheatAndFish = controlledResources.count { it == StrategicResource.WHEAT || it == StrategicResource.FISH }
+        val gems = controlledResources.count { it == StrategicResource.GEMS }
+        val tradePartners = rivals.count { it.tradeTurns > 0 }
+        val agricultureBonus = if ("Земледелие" in technologies) ownedCities.size else 0
+        val currencyBonus = if ("Валюта" in technologies || "Банковское дело" in technologies) ownedCities.size else 0
+        val literacyBonus = if ("Письменность" in technologies || "Образование" in technologies) ownedCities.size else 0
+        val mathematicsBonus = if ("Математика" in technologies) ownedCities.size else 0
+        val printingBonus = if ("Печатный станок" in technologies) ownedCities.size * 2 else 0
+        val astronomyBonus = if ("Астрономия" in technologies) ownedCities.size else 0
+        val engineeringMineBonus = if ("Инженерное дело" in technologies) mineCount else 0
+        val bankingBonus = if ("Банковское дело" in technologies) ownedCities.size * 2 else 0
+        val growthCostPerPopulation = if ("Гончарное дело" in technologies) 10 else 12
 
-        if (population > 0 && food >= population * 12) {
-            food -= population * 12
-            cities.forEach { if (it.population < 6) it.population += 1 }
+        food += ownedCities.size * 2 + farmCount + wheatAndFish + agricultureBonus
+        gold += ownedCities.size * 3 + mineCount + gems + currencyBonus + bankingBonus + engineeringMineBonus
+        science += ownedCities.size * 3 + literacyBonus + mathematicsBonus + printingBonus + astronomyBonus
+
+        if (population > 0 && food >= population * growthCostPerPopulation) {
+            food -= population * growthCostPerPopulation
+            ownedCities.forEach { if (it.population < maxPopulation()) it.population += 1 }
             message = "Население твоих городов выросло"
         } else {
-            message = "Ход $turn. Империя развивается"
+            message = "Ход " + turn + ". Империя развивается"
         }
 
         units.filter { it.owner == PLAYER }.forEach { it.moves = 1 }
         barbarianTurn()
+        advanceRivalTurns()
         checkResearch()
         updateVisibility()
     }
@@ -331,6 +410,378 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
         }
     }
 
+
+    private fun setupRivalCivilizations() {
+        rivals.clear()
+        val startingSites = listOf(Hex(radius, 0), Hex(-radius, 0), Hex(0, radius))
+        NationCatalog.rivals.forEachIndexed { index, profile ->
+            val rival = RivalNation(
+                profile = profile,
+                gold = 55 + profile.commerce / 3,
+                relation = when (index) { 0 -> 12; 1 -> 4; else -> -8 },
+                aiMood = when (index) {
+                    0 -> "Ищет торговых партнёров"
+                    1 -> "Изучает новые земли"
+                    else -> "Оценивает военную силу соседей"
+                }
+            )
+            rivals += rival
+            val site = startingSites[index]
+            tile(site)?.let { it.terrain = Terrain.PLAINS; it.resource = null }
+            cities += City(nextCityId++, profile.name, site, population = 2, owner = profile.id)
+            val spawn = DIRECTIONS.map { Hex(site.q + it.q, site.r + it.r) }
+                .firstOrNull { candidate ->
+                    val t = tile(candidate)
+                    t != null && t.terrain != Terrain.WATER && t.terrain != Terrain.MOUNTAIN &&
+                        unitAt(candidate) == null && cityAt(candidate) == null
+                }
+            if (spawn != null) units += GameUnit(nextUnitId++, UnitKind.WARRIOR, spawn, profile.id)
+        }
+        tile(Hex(0, -radius))?.let { it.terrain = Terrain.PLAINS; it.resource = null }
+    }
+
+    fun rivalById(id: Int): RivalNation? = rivals.firstOrNull { it.profile.id == id }
+    fun playerCities(): List<City> = cities.filter { it.owner == PLAYER }
+    fun rivalCities(id: Int): List<City> = cities.filter { it.owner == id }
+    fun playerArmySize(): Int = units.count { it.owner == PLAYER && it.kind == UnitKind.WARRIOR }
+    fun rivalArmySize(id: Int): Int = units.count { it.owner == id && it.kind == UnitKind.WARRIOR }
+    fun maxUnitHp(unit: GameUnit): Int = when {
+        unit.kind != UnitKind.WARRIOR -> 2
+        unit.owner == PLAYER && "Обработка бронзы" in technologies -> 3
+        (rivalById(unit.owner)?.techLevel ?: 0) >= 4 -> 3
+        else -> 2
+    }
+
+    private fun maxPopulation(): Int = if ("Архитектура" in technologies) 8 else 6
+
+    fun diplomacyText(id: Int): String {
+        val rival = rivalById(id) ?: return "Цивилизация неизвестна"
+        return rival.relationshipName() + " · " + rival.relation + "/100"
+    }
+
+    fun signTradeAgreement(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (rival.atWar) { message = "Торговля невозможна во время войны"; return false }
+        if (rival.tradeTurns > 0) { message = "Торговый договор уже действует ещё " + rival.tradeTurns + " ходов"; return false }
+        if (gold < 15) { message = "Для торгового договора нужно 15 золота"; return false }
+        val acceptance = rival.relation + rival.profile.commerce / 4
+        if (acceptance < -5) {
+            rival.relation = (rival.relation - 2).coerceAtLeast(-100)
+            rival.lastAction = "Отклонил торговое предложение"
+            message = rival.profile.name + " отказался от сделки"
+            return false
+        }
+        gold -= 15
+        rival.gold += 15
+        rival.tradeTurns = 10
+        rival.relation = (rival.relation + 8).coerceAtMost(100)
+        rival.lastAction = "Заключён торговый договор на 10 ходов"
+        message = "Торговля с " + rival.profile.name + ": +2 золота и +1 наука за ход"
+        return true
+    }
+
+    fun signNonAggression(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (rival.atWar || rival.allianceTurns > 0) { message = "Сейчас нельзя заключить этот договор"; return false }
+        if (rival.nonAggressionTurns > 0) { message = "Договор о ненападении уже действует"; return false }
+        if (gold < 10) { message = "Для договора нужно 10 золота"; return false }
+        if (rival.relation < -35) {
+            rival.lastAction = "Отказался гарантировать безопасность границ"
+            message = rival.profile.name + " не доверяет тебе"
+            return false
+        }
+        gold -= 10
+        rival.nonAggressionTurns = 10
+        rival.relation = (rival.relation + 14).coerceAtMost(100)
+        rival.lastAction = "Договор о ненападении на 10 ходов"
+        rival.aiMood = "Соблюдает дипломатические обязательства"
+        message = "Подписан договор о ненападении с " + rival.profile.name
+        return true
+    }
+
+    fun signAlliance(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (rival.atWar || rival.relation < 55 || rival.tradeTurns <= 0 || rival.nonAggressionTurns <= 0) {
+            message = "Для союза нужны хорошие отношения, торговля и договор о ненападении"
+            return false
+        }
+        rival.allianceTurns = 15
+        rival.relation = (rival.relation + 20).coerceAtMost(100)
+        rival.lastAction = "Заключён союз на 15 ходов"
+        rival.aiMood = "Считает твою державу союзником"
+        message = rival.profile.name + " вступил с тобой в союз"
+        return true
+    }
+
+    fun sendDiplomaticGift(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (rival.atWar) { message = "Во время войны подарки не принимаются"; return false }
+        if (gold < 20) { message = "Нужно 20 золота для дипломатического дара"; return false }
+        gold -= 20
+        rival.gold += 20
+        rival.relation = (rival.relation + 22).coerceAtMost(100)
+        rival.lastAction = "Получил дипломатический дар"
+        rival.aiMood = "Благосклонно относится к твоей державе"
+        message = "Дар укрепил отношения с " + rival.profile.name + ": +22 доверия"
+        return true
+    }
+
+    fun declareWar(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (rival.atWar) { message = "Война уже идёт"; return false }
+        rival.atWar = true
+        rival.tradeTurns = 0
+        rival.nonAggressionTurns = 0
+        rival.allianceTurns = 0
+        rival.relation = -100
+        rival.lastAction = "Объявлена война"
+        rival.aiMood = "Мобилизует войска и ищет слабые границы"
+        message = "Война объявлена державе " + rival.profile.name
+        return true
+    }
+
+    fun offerPeace(id: Int): Boolean {
+        val rival = rivalById(id) ?: return false
+        if (!rival.atWar) { message = "Между державами и так мир"; return false }
+        val playerPower = playerArmySize() + playerCities().size * 2
+        val rivalPower = rivalArmySize(id) + rivalCities(id).size * 2
+        val tribute = if (playerPower < rivalPower) 35 else 15
+        if (gold < tribute && rival.relation <= -85) {
+            message = "Соперник не готов к миру. Для предложения нужно " + tribute + " золота"
+            return false
+        }
+        if (gold >= tribute) { gold -= tribute; rival.gold += tribute }
+        rival.atWar = false
+        rival.nonAggressionTurns = 5
+        rival.relation = -25
+        rival.lastAction = "Мирное соглашение подписано"
+        rival.aiMood = "Восстанавливает торговлю и города"
+        message = "Мир с " + rival.profile.name + " восстановлен"
+        return true
+    }
+
+    private fun aiCanStand(hex: Hex, owner: Int): Boolean {
+        val ground = tile(hex) ?: return false
+        if (ground.terrain == Terrain.WATER || ground.terrain == Terrain.MOUNTAIN) return false
+        if (cityAt(hex) != null) return false
+        return unitAt(hex) == null
+    }
+
+    private fun aiExpansionScore(hex: Hex, owner: Int): Int {
+        val ground = tile(hex) ?: return Int.MIN_VALUE
+        if (ground.terrain == Terrain.WATER || ground.terrain == Terrain.MOUNTAIN || cityAt(hex) != null)
+            return Int.MIN_VALUE
+        val occupant = unitAt(hex)
+        if (occupant != null && occupant.owner != owner) return Int.MIN_VALUE
+        val ownCities = rivalCities(owner)
+        val enemyCities = cities.filter { it.owner != owner && it.owner != BARBARIANS }
+        val terrainValue = when (ground.terrain) {
+            Terrain.PLAINS -> 14
+            Terrain.FOREST -> 10
+            Terrain.HILLS -> 12
+            Terrain.DESERT -> 4
+            Terrain.JUNGLE -> 7
+            Terrain.TUNDRA -> 3
+            Terrain.MARSH -> 4
+            Terrain.MOUNTAIN, Terrain.WATER -> -100
+        }
+        val resourceValue = when (ground.resource) {
+            StrategicResource.WHEAT -> 8
+            StrategicResource.IRON, StrategicResource.HORSES -> 9
+            StrategicResource.GEMS -> 7
+            StrategicResource.FISH -> 4
+            null -> 0
+        }
+        val spacing = ownCities.minOfOrNull { distance(it.hex, hex) } ?: 0
+        val competition = enemyCities.minOfOrNull { distance(it.hex, hex) } ?: 6
+        return terrainValue + resourceValue + min(spacing, 6) * 2 + min(competition, 6)
+    }
+
+    private fun aiFoundCity(settler: GameUnit, rival: RivalNation) {
+        val ownerCities = rivalCities(rival.profile.id)
+        val ground = tile(settler.hex) ?: return
+        if (ground.terrain == Terrain.WATER || ground.terrain == Terrain.MOUNTAIN ||
+            cityAt(settler.hex) != null || ownerCities.any { distance(it.hex, settler.hex) < 3 }) return
+        val names = listOf("Торнхольм", "Элдория", "Каменный Предел", "Лесная Гавань", "Астэр")
+        val name = names[(ownerCities.size + rival.profile.id) % names.size]
+        cities += City(nextCityId++, name, settler.hex, population = 1, owner = rival.profile.id)
+        units.remove(settler)
+        rival.lastAction = "Основан город " + name
+        rival.aiMood = "Расширяет границы и развивает поселения"
+    }
+
+    private fun recruitForRival(rival: RivalNation, kind: UnitKind) {
+        val ownerCities = rivalCities(rival.profile.id)
+        val price = if (kind == UnitKind.SETTLER) 42 else 28
+        if (rival.gold < price || ownerCities.isEmpty()) return
+        val spawn = ownerCities.asSequence().flatMap { city ->
+            DIRECTIONS.asSequence().map { direction -> Hex(city.hex.q + direction.q, city.hex.r + direction.r) }
+        }.firstOrNull { aiCanStand(it, rival.profile.id) }
+        if (spawn != null) {
+            rival.gold -= price
+            units += GameUnit(nextUnitId++, kind, spawn, rival.profile.id,
+                hp = if (kind == UnitKind.WARRIOR && rival.techLevel >= 4) 3 else 2)
+        }
+    }
+
+    private fun advanceRivalTurns() {
+        for (rival in rivals) {
+            val owner = rival.profile.id
+            var ownerCities = rivalCities(owner)
+            if (ownerCities.isEmpty()) continue
+
+            if (rival.tradeTurns > 0) {
+                rival.gold += 2
+                gold += 2
+                science += 1
+                rival.tradeTurns -= 1
+            }
+            if (rival.nonAggressionTurns > 0) rival.nonAggressionTurns -= 1
+            if (rival.allianceTurns > 0) rival.allianceTurns -= 1
+
+            val rivalResources = tiles.filter { tile ->
+                tile.resource != null && ownerCities.any { distance(it.hex, tile.hex) <= 1 }
+            }.mapNotNull { it.resource }
+            rival.gold += ownerCities.size * (3 + rival.profile.commerce / 45) +
+                rivalResources.count { it == StrategicResource.GEMS }
+            rival.food += ownerCities.size * 2 +
+                rivalResources.count { it == StrategicResource.WHEAT || it == StrategicResource.FISH }
+            rival.science += ownerCities.size * (2 + rival.profile.research / 45)
+            val aiThresholds = listOf(12, 24, 42, 64, 88, 116, 148, 184, 222, 264, 310, 360, 420, 490, 570)
+            while (rival.techLevel < aiThresholds.size && rival.science >= aiThresholds[rival.techLevel]) {
+                rival.techLevel += 1
+                rival.gold += 4
+                rival.lastAction = "Открыта технология уровня " + rival.techLevel
+            }
+            val growthCost = ownerCities.sumOf { it.population } * 12
+            if (rival.food >= growthCost) {
+                rival.food -= growthCost
+                val aiPopulationCap = if (rival.techLevel >= 7) 8 else 6
+            ownerCities.forEach { if (it.population < aiPopulationCap) it.population += 1 }
+            }
+
+            val ownUnits = units.filter { it.owner == owner }
+            ownUnits.forEach { it.moves = 1 }
+            val settlers = ownUnits.filter { it.kind == UnitKind.SETTLER }
+            for (settler in settlers) {
+                if (ownerCities.any { distance(it.hex, settler.hex) >= 3 } &&
+                    aiExpansionScore(settler.hex, owner) > Int.MIN_VALUE / 2) {
+                    aiFoundCity(settler, rival)
+                    continue
+                }
+                val next = DIRECTIONS.map { Hex(settler.hex.q + it.q, settler.hex.r + it.r) }
+                    .filter { aiExpansionScore(it, owner) > Int.MIN_VALUE / 2 }
+                    .maxByOrNull { aiExpansionScore(it, owner) }
+                if (next != null) {
+                    settler.hex = next
+                    settler.moves = 0
+                    if (ownerCities.any { distance(it.hex, next) >= 3 } && aiExpansionScore(next, owner) > 0)
+                        aiFoundCity(settler, rival)
+                }
+            }
+
+            val warTarget = if (rival.atWar) {
+                units.filter { it.owner == PLAYER }.minByOrNull { unit ->
+                    ownerCities.minOfOrNull { distance(it.hex, unit.hex) } ?: 99
+                }?.hex ?: playerCities().minByOrNull { city ->
+                    ownerCities.minOfOrNull { distance(it.hex, city.hex) } ?: 99
+                }?.hex
+            } else null
+
+            val warriors = units.filter { it.owner == owner && it.kind == UnitKind.WARRIOR }
+            for (warrior in warriors) {
+                val besiegedCity = if (rival.atWar) playerCities().firstOrNull { distance(it.hex, warrior.hex) == 1 } else null
+                if (besiegedCity != null && warrior.moves > 0) {
+                    besiegedCity.defense -= 1
+                    warrior.moves = 0
+                    if (besiegedCity.defense <= 0) {
+                        besiegedCity.owner = owner
+                        besiegedCity.defense = 3
+                        rival.lastAction = "Захвачен город " + besiegedCity.name
+                        message = rival.profile.name + " захватил город " + besiegedCity.name
+                    } else {
+                        message = rival.profile.name + " осаждает " + besiegedCity.name +
+                            " · оборона " + besiegedCity.defense + "/3"
+                    }
+                    continue
+                }
+                val adjacentEnemy = units.firstOrNull { enemy ->
+                    distance(enemy.hex, warrior.hex) == 1 &&
+                        (enemy.owner == BARBARIANS || (enemy.owner == PLAYER && rival.atWar))
+                }
+                if (adjacentEnemy != null && warrior.moves > 0) {
+                    attack(warrior, adjacentEnemy)
+                    continue
+                }
+                if (warTarget != null && warrior.moves > 0) {
+                    val next = DIRECTIONS.map { Hex(warrior.hex.q + it.q, warrior.hex.r + it.r) }
+                        .filter { candidate ->
+                            val t = tile(candidate)
+                            t != null && t.terrain != Terrain.WATER && t.terrain != Terrain.MOUNTAIN &&
+                                unitAt(candidate) == null &&
+                                (cityAt(candidate) == null || cityAt(candidate)?.owner == owner)
+                        }.minByOrNull { distance(it, warTarget) }
+                    if (next != null && distance(next, warTarget) < distance(warrior.hex, warTarget)) {
+                        warrior.hex = next
+                        warrior.moves = 0
+                    }
+                } else if (warrior.moves > 0) {
+                    val enemyCamp = units.filter { it.owner == BARBARIANS }
+                        .minByOrNull { distance(it.hex, warrior.hex) }?.hex
+                    if (enemyCamp != null) {
+                        val next = DIRECTIONS.map { Hex(warrior.hex.q + it.q, warrior.hex.r + it.r) }
+                            .filter { aiCanStand(it, owner) && cityAt(it) == null }
+                            .minByOrNull { distance(it, enemyCamp) }
+                        if (next != null && distance(next, enemyCamp) < distance(warrior.hex, enemyCamp)) {
+                            warrior.hex = next
+                            warrior.moves = 0
+                        }
+                    }
+                }
+            }
+
+            ownerCities = rivalCities(owner)
+            val settlerCount = units.count { it.owner == owner && it.kind == UnitKind.SETTLER }
+            val warriorCount = units.count { it.owner == owner && it.kind == UnitKind.WARRIOR }
+            if (settlerCount == 0 && ownerCities.size < 3 && rival.gold >= 42 && (turn + owner) % 4 == 0)
+                recruitForRival(rival, UnitKind.SETTLER)
+            val desiredArmy = if (rival.profile.aggression >= 75) ownerCities.size + 2 else ownerCities.size
+            if (warriorCount < desiredArmy && rival.gold >= 28 && (turn + owner) % 3 == 0)
+                recruitForRival(rival, UnitKind.WARRIOR)
+
+            val playerBorderDistance = playerCities().minOfOrNull { city ->
+                ownerCities.minOfOrNull { distance(it.hex, city.hex) } ?: 99
+            } ?: 99
+            if (rival.profile.aggression >= 75 && playerBorderDistance <= 3 &&
+                rival.nonAggressionTurns == 0 && rival.allianceTurns == 0 && !rival.atWar) {
+                rival.relation = (rival.relation - 2).coerceAtLeast(-100)
+            }
+            if (!rival.atWar && rival.allianceTurns == 0 && rival.nonAggressionTurns == 0 &&
+                rival.relation < -58 && rival.profile.aggression >= 70 &&
+                (turn + owner) % 7 == 0 && warriorCount >= 2) {
+                rival.atWar = true
+                rival.tradeTurns = 0
+                rival.relation = -100
+                rival.lastAction = "Объявил войну из-за обострения отношений"
+                rival.aiMood = "Перевёл войска к границам"
+                message = rival.profile.name + " объявил тебе войну!"
+            } else if (!rival.atWar && rival.relation >= 35 && turn % 6 == 0) {
+                rival.lastAction = "Предложил расширить торговые связи"
+            } else if (!rival.atWar && rival.relation < -35) {
+                rival.aiMood = "С подозрением следит за твоими границами"
+            }
+        }
+    }
+
+    fun tradeSummary(id: Int): String {
+        val rival = rivalById(id) ?: return "Нет данных"
+        return when {
+            rival.atWar -> "Торговые пути закрыты из-за войны"
+            rival.tradeTurns > 0 -> "Договор: ещё " + rival.tradeTurns + " ходов · +2 золота и +1 наука за ход"
+            else -> "Предложение: 15 золота · договор действует 10 ходов"
+        }
+    }
+
     private fun checkResearch() {
         while (techIndex < techTree.size && science >= techTree[techIndex].second) {
             val tech = techTree[techIndex].first
@@ -353,6 +804,9 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
                         in 0..17 -> Terrain.FOREST
                         in 18..32 -> Terrain.HILLS
                         in 33..38 -> Terrain.DESERT
+                        in 39..44 -> Terrain.JUNGLE
+                        in 45..49 -> Terrain.MARSH
+                        in 50..55 -> Terrain.TUNDRA
                         else -> Terrain.PLAINS
                     }
                 } else {
@@ -362,42 +816,60 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
                         in 39..57 -> Terrain.HILLS
                         in 58..67 -> Terrain.MOUNTAIN
                         in 68..77 -> Terrain.DESERT
+                        in 78..83 -> Terrain.JUNGLE
+                        in 84..89 -> Terrain.TUNDRA
+                        in 90..94 -> Terrain.MARSH
                         else -> Terrain.PLAINS
                     }
                 }
-                tiles += Tile(hex, terrain)
+                val resourceRoll = NativeEngine.seededRoll(seed + 701, q, r, random.nextInt(100))
+                val resource = when {
+                    terrain == Terrain.WATER && resourceRoll < 12 -> StrategicResource.FISH
+                    terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN && resourceRoll < 5 -> StrategicResource.WHEAT
+                    terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN && resourceRoll in 5..8 -> StrategicResource.IRON
+                    terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN && resourceRoll in 9..12 -> StrategicResource.HORSES
+                    terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN && resourceRoll in 13..15 -> StrategicResource.GEMS
+                    else -> null
+                }
+                tiles += Tile(hex, terrain, resource = resource)
             }
         }
         listOf(Hex(0, 0), Hex(0, 1), Hex(1, 0), Hex(-1, 0), Hex(1, -1), Hex(-1, 1), Hex(radius, 0))
-            .forEach { h -> tile(h)?.let { it.terrain = Terrain.PLAINS } }
+            .forEach { h -> tile(h)?.let { it.terrain = Terrain.PLAINS; it.resource = null } }
     }
 
     private fun updateVisibility() {
         tiles.forEach { it.visible = false }
-        val sources = units.filter { it.owner == PLAYER }.map { it.hex } + cities.map { it.hex }
+        val sources = units.filter { it.owner == PLAYER }.map { it.hex } + playerCities().map { it.hex }
         for (source in sources) {
-            tiles.filter { distance(it.hex, source) <= 2 }.forEach {
+            val sightRange = if ("Компас" in technologies || "Астрономия" in technologies) 3 else 2
+            tiles.filter { distance(it.hex, source) <= sightRange }.forEach {
                 it.discovered = true
                 it.visible = true
             }
         }
     }
 
-    fun score(): Int = cities.size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + turn * 2
+    fun score(): Int = playerCities().size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + turn * 2
     fun nextTechnology(): String = techTree.getOrNull(techIndex)?.let {
         it.first + " · " + (it.second - science) + " науки"
     } ?: "Все технологии открыты"
 
+    fun technologyTree(): List<Pair<String, Int>> = techTree
+    fun technologyUnlocked(index: Int): Boolean = index < technologies.size
+    fun technologyScience(): Int = science
+
     fun toSaveJson(): String {
         val root = JSONObject()
-            .put("version", 1).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
+            .put("version", 2).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
             .put("turn", turn).put("gold", gold).put("food", food).put("science", science)
             .put("victory", victory).put("message", message)
         val tileArray = JSONArray()
         tiles.forEach { tile ->
             tileArray.put(JSONObject().put("q", tile.hex.q).put("r", tile.hex.r)
                 .put("terrain", tile.terrain.name).put("discovered", tile.discovered)
-                .put("improvement", tile.improvement?.name ?: ""))
+                .put("improvement", tile.improvement?.name ?: "")
+                .put("resource", tile.resource?.name ?: ""))
         }
         val unitArray = JSONArray()
         units.forEach { unit ->
@@ -408,17 +880,28 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
         val cityArray = JSONArray()
         cities.forEach { city ->
             cityArray.put(JSONObject().put("id", city.id).put("name", city.name)
-                .put("q", city.hex.q).put("r", city.hex.r).put("population", city.population))
+                .put("q", city.hex.q).put("r", city.hex.r).put("population", city.population)
+                .put("owner", city.owner).put("defense", city.defense))
+        }
+        val rivalArray = JSONArray()
+        rivals.forEach { rival ->
+            rivalArray.put(JSONObject()
+                .put("id", rival.profile.id).put("gold", rival.gold).put("food", rival.food)
+                .put("science", rival.science).put("techLevel", rival.techLevel)
+                .put("relation", rival.relation).put("atWar", rival.atWar)
+                .put("tradeTurns", rival.tradeTurns).put("nonAggressionTurns", rival.nonAggressionTurns)
+                .put("allianceTurns", rival.allianceTurns).put("lastAction", rival.lastAction)
+                .put("aiMood", rival.aiMood))
         }
         root.put("tiles", tileArray).put("units", unitArray).put("cities", cityArray)
-            .put("technologies", JSONArray(technologies))
+            .put("rivals", rivalArray).put("technologies", JSONArray(technologies))
         return root.toString()
     }
 
     fun restoreSave(raw: String): Boolean {
         return try {
             val root = JSONObject(raw)
-            if (root.optInt("version", 0) != 1) return false
+            if (root.optInt("version", 0) !in 1..2) return false
             val tileArray = root.optJSONArray("tiles") ?: JSONArray()
             for (i in 0 until tileArray.length()) {
                 val item = tileArray.getJSONObject(i)
@@ -427,6 +910,8 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
                 target.discovered = item.optBoolean("discovered", false)
                 val improvement = item.optString("improvement", "")
                 target.improvement = if (improvement.isBlank()) null else Improvement.valueOf(improvement)
+                val resource = item.optString("resource", "")
+                target.resource = if (resource.isBlank()) null else StrategicResource.valueOf(resource)
             }
             units.clear()
             val unitArray = root.optJSONArray("units") ?: JSONArray()
@@ -441,7 +926,8 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             for (i in 0 until cityArray.length()) {
                 val item = cityArray.getJSONObject(i)
                 cities += City(item.getInt("id"), item.getString("name"),
-                    Hex(item.getInt("q"), item.getInt("r")), item.optInt("population", 1))
+                    Hex(item.getInt("q"), item.getInt("r")), item.optInt("population", 1),
+                    item.optInt("owner", PLAYER), item.optInt("defense", 3).coerceIn(0, 3))
             }
             technologies.clear()
             val techArray = root.optJSONArray("technologies") ?: JSONArray()
@@ -455,6 +941,23 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
             nextUnitId = (units.maxOfOrNull { it.id } ?: 0) + 1
             nextCityId = (cities.maxOfOrNull { it.id } ?: 0) + 1
             techIndex = technologies.size.coerceAtMost(techTree.size)
+            val rivalArray = root.optJSONArray("rivals") ?: JSONArray()
+            for (i in 0 until rivalArray.length()) {
+                val item = rivalArray.getJSONObject(i)
+                rivalById(item.optInt("id", -1))?.let { rival ->
+                    rival.gold = item.optInt("gold", rival.gold)
+                    rival.food = item.optInt("food", 0)
+                    rival.science = item.optInt("science", 0)
+                    rival.techLevel = item.optInt("techLevel", 0).coerceIn(0, 15)
+                    rival.relation = item.optInt("relation", rival.relation).coerceIn(-100, 100)
+                    rival.atWar = item.optBoolean("atWar", false)
+                    rival.tradeTurns = item.optInt("tradeTurns", 0).coerceAtLeast(0)
+                    rival.nonAggressionTurns = item.optInt("nonAggressionTurns", 0).coerceAtLeast(0)
+                    rival.allianceTurns = item.optInt("allianceTurns", 0).coerceAtLeast(0)
+                    rival.lastAction = item.optString("lastAction", rival.lastAction)
+                    rival.aiMood = item.optString("aiMood", rival.aiMood)
+                }
+            }
             updateVisibility()
             true
         } catch (_: Exception) {
@@ -467,7 +970,7 @@ private class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed:
 }
 
 private enum class Action {
-    NONE, FOUND_CITY, MOVE, CANCEL_MOVE, ATTACK, REST,
+    NONE, FOUND_CITY, MOVE, CANCEL_MOVE, ATTACK, SIEGE_CITY, REST,
     RECRUIT_WARRIOR, RECRUIT_SETTLER, FARM, MINE
 }
 
@@ -478,7 +981,7 @@ private data class ButtonHit(
     val enabled: Boolean = false
 )
 
-private enum class AppScreen { MENU, NEW_GAME, GAME, PAUSE, SETTINGS, CODEX }
+private enum class AppScreen { MENU, NEW_GAME, GAME, PAUSE, SETTINGS, CODEX, DIPLOMACY, TECHNOLOGIES }
 
 private class CivilizationView(context: Context) : View(context) {
     private val prefs = context.getSharedPreferences("empire_rise", Context.MODE_PRIVATE)
@@ -507,6 +1010,14 @@ private class CivilizationView(context: Context) : View(context) {
     private var largeTextRect = RectF()
     private var hapticsRect = RectF()
     private var pauseRect = RectF()
+    private var diplomacyRect = RectF()
+    private var diplomacyBackRect = RectF()
+    private var diplomacyPrevRect = RectF()
+    private var diplomacyNextRect = RectF()
+    private var technologyBackRect = RectF()
+    private var diplomacyIndex = 0
+    private val diplomacyActionRects = mutableListOf<Pair<RectF, Int>>()
+    private var technologyTreeRect = RectF()
     private val densityScale = resources.displayMetrics.density
     private var selectedHex = Hex(0, 0)
     private var selectedUnitId: Int? = 1
@@ -548,6 +1059,8 @@ private class CivilizationView(context: Context) : View(context) {
             AppScreen.PAUSE -> drawPause(canvas, w, h)
             AppScreen.SETTINGS -> drawSettings(canvas, w, h)
             AppScreen.CODEX -> drawCodex(canvas, w, h)
+            AppScreen.DIPLOMACY -> drawDiplomacy(canvas, w, h)
+            AppScreen.TECHNOLOGIES -> drawTechnologyTree(canvas, w, h)
         }
         canvas.restore()
     }
@@ -647,11 +1160,128 @@ private class CivilizationView(context: Context) : View(context) {
     private fun drawPause(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
         drawCentered(canvas, "ПАУЗА", w / 2f, h * 0.32f, 26f * textScale, Color.rgb(245, 237, 214), true)
-        drawCentered(canvas, "ХОД " + game.turn + " · " + game.cities.size + " ГОРОДОВ", w / 2f, h * 0.36f, 8f, Color.rgb(148, 169, 169), false)
-        continueRect = menuButton(canvas, w, h * 0.45f, 48f, "ПРОДОЛЖИТЬ", true)
-        settingsRect = menuButton(canvas, w, h * 0.45f + 60f, 44f, "НАСТРОЙКИ", false)
-        codexRect = menuButton(canvas, w, h * 0.45f + 115f, 44f, "ЛЕТОПИСЬ", false)
-        newGameRect = menuButton(canvas, w, h * 0.45f + 170f, 44f, "СОХРАНИТЬ И В МЕНЮ", false)
+        drawCentered(canvas, "ХОД " + game.turn + " · " + game.playerCities().size + " ГОРОДОВ", w / 2f, h * 0.36f, 8f, Color.rgb(148, 169, 169), false)
+        continueRect = menuButton(canvas, w, h * 0.40f, 45f, "ПРОДОЛЖИТЬ", true)
+        diplomacyRect = menuButton(canvas, w, h * 0.40f + 52f, 43f, "ДИПЛОМАТИЯ И ТОРГОВЛЯ", false)
+        technologyTreeRect = menuButton(canvas, w, h * 0.40f + 102f, 43f, "ДЕРЕВО ТЕХНОЛОГИЙ", false)
+        settingsRect = menuButton(canvas, w, h * 0.40f + 152f, 43f, "НАСТРОЙКИ", false)
+        codexRect = menuButton(canvas, w, h * 0.40f + 202f, 43f, "ЛЕТОПИСЬ", false)
+        newGameRect = menuButton(canvas, w, h * 0.40f + 252f, 43f, "СОХРАНИТЬ И В МЕНЮ", false)
+    }
+
+
+    private fun drawDiplomacy(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawText(canvas, "ДИПЛОМАТИЯ", 22f, 52f, 21f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Державы, договоры и торговые пути", 22f, 75f, 8f, Color.rgb(149, 169, 169), false)
+        val rival = game.rivals.getOrNull(diplomacyIndex)
+        if (rival == null) {
+            drawCentered(canvas, "Нет известных держав", w / 2f, h * 0.5f, 12f, Color.rgb(241, 235, 218), true)
+            diplomacyBackRect = menuButton(canvas, w, h - 90f, 46f, "НАЗАД", true)
+            return
+        }
+
+        val card = RectF(16f, 96f, w - 16f, 286f)
+        drawRound(canvas, card, 15f, Color.rgb(29, 43, 50))
+        canvas.drawRoundRect(card, 15f, 15f, panelStroke)
+        fillPaint.color = rival.profile.color
+        canvas.drawCircle(card.left + 42f, card.top + 44f, 24f, fillPaint)
+        drawCentered(canvas, rival.profile.emblem, card.left + 42f, card.top + 51f, 23f, Color.rgb(24, 34, 39), true)
+        drawText(canvas, rival.profile.name, card.left + 79f, card.top + 37f, 16f * textScale, Color.rgb(246, 239, 220), true)
+        drawText(canvas, rival.profile.title, card.left + 79f, card.top + 56f, 8f, Color.rgb(167, 184, 178), false)
+        drawCentered(canvas, "‹", card.right - 72f, card.top + 48f, 25f, Color.rgb(220, 189, 128), true)
+        diplomacyPrevRect = RectF(card.right - 102f, card.top + 13f, card.right - 60f, card.top + 72f)
+        drawCentered(canvas, "›", card.right - 27f, card.top + 48f, 25f, Color.rgb(220, 189, 128), true)
+        diplomacyNextRect = RectF(card.right - 49f, card.top + 13f, card.right - 7f, card.top + 72f)
+
+        drawText(canvas, rival.relationshipName(), card.left + 17f, card.top + 95f, 9f,
+            if (rival.atWar) Color.rgb(224, 120, 97) else Color.rgb(225, 190, 119), true)
+        drawText(canvas, rival.relation.toString() + " / 100", card.right - 17f, card.top + 95f, 8f,
+            Color.rgb(196, 206, 192), true, Paint.Align.RIGHT)
+        val bar = RectF(card.left + 17f, card.top + 104f, card.right - 17f, card.top + 112f)
+        drawRound(canvas, bar, 4f, Color.rgb(53, 65, 68))
+        val fillWidth = bar.width() * ((rival.relation + 100f) / 200f).coerceIn(0f, 1f)
+        drawRound(canvas, RectF(bar.left, bar.top, bar.left + fillWidth, bar.bottom), 4f, rival.profile.color)
+        drawText(canvas, rival.relationDescription(), card.left + 17f, card.top + 132f, 8f, Color.rgb(191, 202, 190), false)
+        drawText(canvas, "ХАРАКТЕР: " + rival.profile.temperament + " · " + rival.aiMood, card.left + 17f, card.top + 153f, 7f, Color.rgb(221, 188, 121), true)
+        drawText(canvas, "ГОРОДА: " + game.rivalCities(rival.profile.id).size +
+            "   АРМИЯ: " + game.rivalArmySize(rival.profile.id) +
+            "   КАЗНА: " + rival.gold + "   НАУКА: " + rival.techLevel + "/15",
+            card.left + 17f, card.top + 173f, 7f, Color.rgb(147, 171, 168), false)
+
+        drawText(canvas, "ПОСЛЕДНЕЕ ДЕЙСТВИЕ", 20f, 309f, 8f, Color.rgb(224, 187, 111), true)
+        drawText(canvas, rival.lastAction, 20f, 326f, 8f, Color.rgb(211, 218, 202), false)
+        drawText(canvas, "ТОРГОВЛЯ: " + if (rival.tradeTurns > 0) "ЕЩЁ " + rival.tradeTurns + " ХОДОВ" else "НЕ ЗАКЛЮЧЕНА",
+            20f, 347f, 8f, Color.rgb(143, 166, 162), true)
+        diplomacyActionRects.clear()
+        val left = 18f
+        val right = w - 18f
+        val gap = 9f
+        val col = (right - left - gap) / 2f
+        val top = 369f
+        val actions = listOf(
+            Triple(0, "ТОРГОВЫЙ ДОГОВОР", "15 ◈ · 10 ходов"),
+            Triple(1, "НЕНАПАДЕНИЕ", "10 ◈ · 10 ходов"),
+            Triple(2, "ВОЕННЫЙ СОЮЗ", "Нужны доверие и договоры"),
+            Triple(3, "ДИПЛОМАТИЧЕСКИЙ ДАР", "20 ◈ · +22 доверия"),
+            Triple(4, if (rival.atWar) "ПРЕДЛОЖИТЬ МИР" else "ОБЪЯВИТЬ ВОЙНУ",
+                if (rival.atWar) "Перемирие и выплата" else "Разрывает договоры")
+        )
+        actions.forEachIndexed { index, item ->
+            val row = index / 2
+            val colIndex = index % 2
+            val rect = if (index == 4) {
+                RectF(left, top + row * 60f, right, top + row * 60f + 50f)
+            } else {
+                val x = left + colIndex * (col + gap)
+                RectF(x, top + row * 60f, x + col, top + row * 60f + 50f)
+            }
+            val enabled = when (item.first) {
+                0 -> !rival.atWar && rival.tradeTurns == 0 && game.gold >= 15 && rival.relation + rival.profile.commerce / 4 >= -5
+                1 -> !rival.atWar && rival.nonAggressionTurns == 0 && game.gold >= 10 && rival.relation >= -35
+                2 -> !rival.atWar && rival.relation >= 55 && rival.tradeTurns > 0 && rival.nonAggressionTurns > 0
+                3 -> !rival.atWar && game.gold >= 20
+                else -> true
+            }
+            drawRound(canvas, rect, 9f, when {
+                !enabled -> Color.rgb(38, 49, 54)
+                item.first == 4 && !rival.atWar -> Color.rgb(105, 61, 52)
+                else -> Color.rgb(48, 73, 71)
+            })
+            drawCentered(canvas, item.second, rect.centerX(), rect.top + 21f, 8f,
+                if (enabled) Color.rgb(244, 235, 216) else Color.rgb(109, 127, 131), true)
+            drawCentered(canvas, item.third, rect.centerX(), rect.top + 37f, 6f, Color.rgb(161, 177, 166), false)
+            diplomacyActionRects += rect to item.first
+        }
+        diplomacyBackRect = menuButton(canvas, w, h - 67f, 42f, "НАЗАД К ИМПЕРИИ", true)
+    }
+
+    private fun drawTechnologyTree(canvas: Canvas, w: Float, h: Float) {
+        drawBackdrop(canvas, w, h)
+        drawText(canvas, "ДЕРЕВО ТЕХНОЛОГИЙ", 21f, 53f, 18f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Наука: " + game.technologyScience() + " · изучай новые эпохи", 21f, 76f, 8f, Color.rgb(149, 169, 169), false)
+        val nodes = game.technologyTree()
+        val currentIndex = nodes.indices.firstOrNull { !game.technologyUnlocked(it) } ?: -1
+        var y = 101f
+        nodes.forEachIndexed { index, node ->
+            val done = game.technologyUnlocked(index)
+            val rect = RectF(16f, y, w - 16f, y + 29f)
+            drawRound(canvas, rect, 7f, if (done) Color.rgb(42, 75, 62) else Color.rgb(28, 42, 49))
+            if (!done && index == currentIndex) {
+                strokePaint.color = Color.rgb(224, 183, 104)
+                strokePaint.strokeWidth = 1f
+                canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+            }
+            drawText(canvas, if (done) "✓" else (index + 1).toString().padStart(2, '0'),
+                rect.left + 10f, rect.centerY() + 4f, 8f, if (done) Color.rgb(235, 206, 140) else Color.rgb(126, 151, 152), true)
+            drawText(canvas, node.first, rect.left + 36f, rect.centerY() + 4f, 8f * textScale,
+                Color.rgb(238, 233, 217), done)
+            drawText(canvas, node.second.toString() + " НАУКИ", rect.right - 10f, rect.centerY() + 4f, 7f,
+                Color.rgb(163, 183, 176), false, Paint.Align.RIGHT)
+            y += 34f
+        }
+        drawText(canvas, "СЛЕДУЮЩАЯ ЦЕЛЬ: " + game.nextTechnology(), 20f, y + 8f, 7f, Color.rgb(226, 188, 111), true)
+        technologyBackRect = menuButton(canvas, w, h - 63f, 42f, "НАЗАД", true)
     }
 
     private fun drawSettings(canvas: Canvas, w: Float, h: Float) {
@@ -687,9 +1317,10 @@ private class CivilizationView(context: Context) : View(context) {
         val sections = listOf(
             "01 · ОСНОВАНИЕ" to "Выбери поселенца, нажми ПЕРЕМЕСТИТЬ и коснись соседнего гекса. На равнине основай город.",
             "02 · ЭКОНОМИКА" to "Города приносят золото, еду и науку. Еда растит население. Золото оплачивает найм и улучшения.",
-            "03 · АРМИЯ" to "Воины исследуют земли и защищают поселения. Варвары приближаются к городам и атакуют твои отряды.",
-            "04 · ТЕХНОЛОГИИ" to "Наука открывает земледелие, письмо, бронзу, колесо, архитектуру и математику.",
-            "05 · ПОБЕДА" to "Развивай экономику, расширяй границы и набирай очки. Три города — первая цель кампании."
+            "03 · АРМИЯ И ОСАДЫ" to "Воины сражаются с варварами и армиями соперников. Во время войны осаждай вражеские города и захватывай их.",
+            "04 · ДИПЛОМАТИЯ" to "Заключай торговые договоры, ненападение и союзы. Подарки улучшают отношения. Кара-Джар опаснее других держав.",
+            "05 · ТЕХНОЛОГИИ" to "Пятнадцать открытий дают бонусы: бронза усиливает воинов, инженерия улучшает шахты, астрономия расширяет обзор.",
+            "06 · ПОБЕДА" to "Развивай экономику, расширяй границы и захватывай города. Три города под твоим контролем — первая цель."
         )
         var y = panel.top + 24f
         sections.forEach { section ->
@@ -771,6 +1402,8 @@ private class CivilizationView(context: Context) : View(context) {
             AppScreen.PAUSE -> screen = AppScreen.GAME
             AppScreen.NEW_GAME -> screen = AppScreen.MENU
             AppScreen.SETTINGS, AppScreen.CODEX -> screen = lastInfoScreen
+            AppScreen.DIPLOMACY -> screen = AppScreen.GAME
+            AppScreen.TECHNOLOGIES -> screen = AppScreen.PAUSE
             AppScreen.MENU -> (context as? Activity)?.finish()
         }
         invalidate()
@@ -783,9 +1416,12 @@ private class CivilizationView(context: Context) : View(context) {
         drawRound(canvas, pauseRect, 9f, Color.rgb(42, 57, 62))
         drawCentered(canvas, "Ⅱ", pauseRect.centerX(), pauseRect.centerY() + 6f, 16f, Color.rgb(236, 218, 183), true)
         val turnLabel = if (game.victory) "ПОБЕДА" else "ХОД ${game.turn}"
-        val badge = RectF(w - 96f, 15f, w - 14f, 42f)
+        diplomacyRect = RectF(w - 96f, 12f, w - 56f, 49f)
+        drawRound(canvas, diplomacyRect, 9f, Color.rgb(42, 57, 62))
+        drawCentered(canvas, "⚖", diplomacyRect.centerX(), diplomacyRect.centerY() + 6f, 16f, Color.rgb(226, 190, 117), true)
+        val badge = RectF(w - 186f, 15f, w - 103f, 42f)
         drawRound(canvas, badge, 13f, Color.rgb(51, 65, 72))
-        drawCentered(canvas, turnLabel, badge.centerX(), 32f, 11f, Color.rgb(242, 207, 135), true)
+        drawCentered(canvas, turnLabel, badge.centerX(), 32f, 10f, Color.rgb(242, 207, 135), true)
 
         val statsTop = 61f
         val gap = 7f
@@ -799,7 +1435,7 @@ private class CivilizationView(context: Context) : View(context) {
         val bannerText = when {
             game.victory -> "ТРИ ГОРОДА ОСНОВАНЫ · ТЫ ПОБЕДИЛ"
             moveMode -> "ВЫБЕРИ СОСЕДНЮЮ КЛЕТКУ ДЛЯ ПЕРЕХОДА"
-            game.cities.isEmpty() -> "ЦЕЛЬ: ОСНОВАТЬ ПЕРВЫЙ ГОРОД"
+            game.playerCities().isEmpty() -> "ЦЕЛЬ: ОСНОВАТЬ ПЕРВЫЙ ГОРОД"
             else -> game.message.uppercase()
         }
         drawCentered(canvas, bannerText, w / 2f, 115f, 9f, Color.rgb(235, 225, 203), true)
@@ -829,8 +1465,29 @@ private class CivilizationView(context: Context) : View(context) {
             val point = hexCenter(tile.hex, centerX, centerY, radius)
             drawTile(canvas, tile, point.first, point.second, radius)
         }
+        drawTradeRoutes(canvas, centerX, centerY, radius)
 
-        drawText(canvas, "ЛЕС ♣   ХОЛМЫ ⌃   ГОРЫ ▲   ВОДА ≈", mapRect.left + 13f, mapRect.bottom - 8f, 7f, Color.rgb(126, 149, 151), false)
+        drawText(canvas, "ЛЕС   ХОЛМЫ   ГОРЫ   ДЖУНГЛИ   ТУНДРА   РЕСУРСЫ", mapRect.left + 13f, mapRect.bottom - 8f, 6f, Color.rgb(126, 149, 151), false)
+    }
+
+
+    private fun drawTradeRoutes(canvas: Canvas, centerX: Float, centerY: Float, radius: Float) {
+        val routePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(200, 237, 191, 105)
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f, 4f), 0f)
+        }
+        val capital = game.playerCities().firstOrNull() ?: return
+        val start = hexCenter(capital.hex, centerX, centerY, radius)
+        for (rival in game.rivals.filter { it.tradeTurns > 0 && !it.atWar }) {
+            val foreignCapital = game.rivalCities(rival.profile.id).firstOrNull() ?: continue
+            if (game.tile(foreignCapital.hex)?.discovered != true) continue
+            val end = hexCenter(foreignCapital.hex, centerX, centerY, radius)
+            canvas.drawLine(start.first, start.second, end.first, end.second, routePaint)
+            fillPaint.color = rival.profile.color
+            canvas.drawCircle(end.first, end.second, 3f, fillPaint)
+        }
     }
 
     private fun drawTile(canvas: Canvas, tile: Tile, cx: Float, cy: Float, radius: Float) {
@@ -839,7 +1496,19 @@ private class CivilizationView(context: Context) : View(context) {
         val fill = if (!tile.discovered) Color.rgb(20, 31, 39) else tile.terrain.color
         fillPaint.color = fill
         canvas.drawPath(path, fillPaint)
-        strokePaint.color = if (tile.hex == selectedHex) Color.rgb(246, 207, 117) else Color.argb(150, 21, 35, 40)
+        val borderOwner = game.cities
+            .filter { game.distance(it.hex, tile.hex) <= 2 }
+            .minByOrNull { game.distance(it.hex, tile.hex) }
+            ?.owner
+        strokePaint.color = if (tile.hex == selectedHex) Color.rgb(246, 207, 117) else when (borderOwner) {
+            GameEngine.PLAYER -> Color.argb(155, 210, 170, 95)
+            GameEngine.BARBARIANS, null -> Color.argb(130, 21, 35, 40)
+            else -> {
+                val nationColor = game.rivalById(borderOwner ?: -1)?.profile?.color ?: Color.DKGRAY
+                Color.argb(155, android.graphics.Color.red(nationColor),
+                    android.graphics.Color.green(nationColor), android.graphics.Color.blue(nationColor))
+            }
+        }
         strokePaint.strokeWidth = if (tile.hex == selectedHex) 2f else 1f
         canvas.drawPath(path, strokePaint)
 
@@ -855,15 +1524,31 @@ private class CivilizationView(context: Context) : View(context) {
                 }
                 val city = game.cityAt(tile.hex)
                 if (city != null) {
-                    fillPaint.color = Color.rgb(230, 184, 91)
-                    canvas.drawCircle(cx, cy - radius * 0.2f, radius * 0.36f, fillPaint)
-                    drawCentered(canvas, "⌂", cx, cy - radius * 0.05f, radius * 0.58f, Color.rgb(42, 48, 48), true)
+                    fillPaint.color = when (city.owner) {
+                        GameEngine.PLAYER -> NationCatalog.player.color
+                        else -> game.rivalById(city.owner)?.profile?.color ?: Color.rgb(230, 184, 91)
+                    }
+                    canvas.drawCircle(cx, cy - radius * 0.2f, radius * 0.39f, fillPaint)
+                    drawCentered(canvas, "⌂", cx, cy - radius * 0.05f, radius * 0.58f, Color.rgb(27, 38, 40), true)
+                    if (city.defense < 3) {
+                        drawCentered(canvas, "D" + city.defense, cx, cy + radius * 0.61f, radius * 0.3f, Color.rgb(250, 231, 183), true)
+                    }
+                    if (city.owner != GameEngine.PLAYER) {
+                        drawCentered(canvas, city.name.take(1), cx, cy + radius * 0.55f, radius * 0.34f, Color.rgb(245, 239, 218), true)
+                    }
+                }
+                tile.resource?.let { resource ->
+                    val badge = RectF(cx + radius * 0.16f, cy + radius * 0.19f, cx + radius * 0.82f, cy + radius * 0.82f)
+                    drawRound(canvas, badge, 3f, Color.rgb(32, 45, 43))
+                    drawCentered(canvas, resource.marker, badge.centerX(), badge.centerY() + radius * 0.10f, radius * 0.38f, Color.rgb(240, 218, 164), true)
                 }
                 val unit = game.unitAt(tile.hex)
                 if (unit != null) {
-                    val color = if (unit.owner == GameEngine.PLAYER) {
-                        if (unit.kind == UnitKind.SETTLER) Color.rgb(239, 215, 164) else Color.rgb(118, 184, 218)
-                    } else Color.rgb(202, 83, 75)
+                    val color = when (unit.owner) {
+                        GameEngine.PLAYER -> if (unit.kind == UnitKind.SETTLER) Color.rgb(239, 215, 164) else Color.rgb(118, 184, 218)
+                        GameEngine.BARBARIANS -> Color.rgb(202, 83, 75)
+                        else -> game.rivalById(unit.owner)?.profile?.color ?: Color.rgb(202, 83, 75)
+                    }
                     fillPaint.color = color
                     canvas.drawCircle(cx + radius * 0.53f, cy - radius * 0.49f, radius * 0.31f, fillPaint)
                     drawCentered(canvas, unit.kind.marker, cx + radius * 0.53f, cy - radius * 0.37f, radius * 0.39f, Color.rgb(25, 34, 39), true)
@@ -934,6 +1619,32 @@ private class CivilizationView(context: Context) : View(context) {
                 canvas.drawCircle(cx - radius * 0.24f, cy - radius * 0.13f, 1.3f, fillPaint)
                 canvas.drawCircle(cx + radius * 0.22f, cy + radius * 0.13f, 1.5f, fillPaint)
             }
+            Terrain.JUNGLE -> {
+                fillPaint.color = Color.rgb(28, 73, 46)
+                for (offset in listOf(-0.28f, 0.12f, 0.43f)) {
+                    val tx = cx + radius * offset
+                    val leaf = Path().apply {
+                        moveTo(tx, cy - radius * 0.4f)
+                        quadTo(tx - radius * 0.34f, cy - radius * 0.05f, tx - radius * 0.12f, cy + radius * 0.27f)
+                        quadTo(tx + radius * 0.24f, cy + radius * 0.08f, tx, cy - radius * 0.4f)
+                    }
+                    canvas.drawPath(leaf, fillPaint)
+                }
+            }
+            Terrain.TUNDRA -> {
+                strokePaint.color = Color.argb(190, 225, 238, 230)
+                strokePaint.strokeWidth = 1.3f
+                canvas.drawLine(cx - radius * 0.35f, cy + radius * 0.19f, cx + radius * 0.34f, cy - radius * 0.18f, strokePaint)
+                canvas.drawLine(cx - radius * 0.23f, cy - radius * 0.18f, cx + radius * 0.28f, cy + radius * 0.24f, strokePaint)
+            }
+            Terrain.MARSH -> {
+                strokePaint.color = Color.argb(190, 205, 215, 163)
+                strokePaint.strokeWidth = 1.4f
+                for (offset in listOf(-0.26f, 0f, 0.26f)) {
+                    val x = cx + radius * offset
+                    canvas.drawLine(x, cy + radius * 0.27f, x + radius * 0.08f, cy - radius * 0.2f, strokePaint)
+                }
+            }
         }
     }
 
@@ -953,12 +1664,13 @@ private class CivilizationView(context: Context) : View(context) {
                 subtitle = "Коснись соседнего открытого гекса, чтобы перейти"
             }
             unit != null && selectedHex == unit.hex -> {
-                title = "${unit.kind.title} · здоровье ${unit.hp}/2"
+                title = "${unit.kind.title} · здоровье ${unit.hp}/${game.maxUnitHp(unit)}"
                 subtitle = if (unit.kind == UnitKind.SETTLER) "Основывает новые города · перемещений: ${unit.moves}" else "Защищает земли и сражается с варварами · ходов: ${unit.moves}"
             }
             city != null -> {
+                val ownerName = if (city.owner == GameEngine.PLAYER) "Твоя держава" else game.rivalById(city.owner)?.profile?.name ?: "Чужая держава"
                 title = "Город ${city.name} · население ${city.population}"
-                subtitle = "Производит еду, золото и науку каждый ход"
+                subtitle = ownerName + " · город приносит ресурсы каждый ход"
             }
             tile == null || !tile.discovered -> {
                 title = "Неизведанная территория"
@@ -975,7 +1687,7 @@ private class CivilizationView(context: Context) : View(context) {
         }
         drawText(canvas, title, rect.left + 13f, rect.top + 27f, 13f, Color.rgb(245, 240, 226), true)
         drawText(canvas, subtitle, rect.left + 13f, rect.top + 49f, 9f, Color.rgb(159, 176, 178), false)
-        drawText(canvas, "${game.cities.size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 11f, 8f, Color.rgb(215, 181, 111), true)
+        drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 11f, 8f, Color.rgb(215, 181, 111), true)
     }
 
     private fun drawActionButtons(canvas: Canvas, w: Float) {
@@ -996,8 +1708,11 @@ private class CivilizationView(context: Context) : View(context) {
                     rightButton = ButtonHit(rightRect, "ПЕРЕМЕСТИТЬ", Action.MOVE, unit.moves > 0)
                 }
                 UnitKind.WARRIOR -> {
+                    val siege = game.canSiege(unit)
                     val attack = game.canAttack(unit)
-                    leftButton = ButtonHit(leftRect, if (attack) "АТАКОВАТЬ" else "ПЕРЕМЕСТИТЬ", if (attack) Action.ATTACK else Action.MOVE, unit.moves > 0)
+                    val action = when { siege -> Action.SIEGE_CITY; attack -> Action.ATTACK; else -> Action.MOVE }
+                    val label = when { siege -> "ОСАДИТЬ ГОРОД"; attack -> "АТАКОВАТЬ"; else -> "ПЕРЕМЕСТИТЬ" }
+                    leftButton = ButtonHit(leftRect, label, action, unit.moves > 0)
                     rightButton = ButtonHit(rightRect, "УКРЕПИТЬСЯ", Action.REST, unit.hp < 2 || unit.moves > 0)
                 }
                 UnitKind.BARBARIAN -> {
@@ -1005,7 +1720,7 @@ private class CivilizationView(context: Context) : View(context) {
                     rightButton = ButtonHit(rightRect, "", Action.NONE, false)
                 }
             }
-        } else if (city != null) {
+        } else if (city != null && city.owner == GameEngine.PLAYER) {
             leftButton = ButtonHit(leftRect, "ВОИН · 25 ◈", Action.RECRUIT_WARRIOR, game.gold >= 25)
             rightButton = ButtonHit(rightRect, "ПОСЕЛЕНЕЦ · 45 ◈", Action.RECRUIT_SETTLER, game.gold >= 45)
         } else if (game.canImprove(selectedHex)) {
@@ -1047,6 +1762,7 @@ private class CivilizationView(context: Context) : View(context) {
             Action.MOVE -> moveMode = true
             Action.CANCEL_MOVE -> moveMode = false
             Action.ATTACK -> game.attackNearest(selectedUnitId)
+            Action.SIEGE_CITY -> game.siegeNearestCity(selectedUnitId)
             Action.REST -> game.rest(selectedUnitId)
             Action.RECRUIT_WARRIOR -> game.recruit(game.cityAt(selectedHex)?.id, UnitKind.WARRIOR)
             Action.RECRUIT_SETTLER -> game.recruit(game.cityAt(selectedHex)?.id, UnitKind.SETTLER)
@@ -1103,6 +1819,7 @@ private class CivilizationView(context: Context) : View(context) {
                 backRect.contains(x, y) -> screen = AppScreen.MENU
             }
             AppScreen.GAME -> when {
+                diplomacyRect.contains(x, y) -> { screen = AppScreen.DIPLOMACY; diplomacyIndex = 0 }
                 pauseRect.contains(x, y) -> { saveGame(); screen = AppScreen.PAUSE }
                 endTurnRect.contains(x, y) -> {
                     if (!game.victory) game.endTurn()
@@ -1116,6 +1833,8 @@ private class CivilizationView(context: Context) : View(context) {
             }
             AppScreen.PAUSE -> when {
                 continueRect.contains(x, y) -> screen = AppScreen.GAME
+                diplomacyRect.contains(x, y) -> screen = AppScreen.DIPLOMACY
+                technologyTreeRect.contains(x, y) -> screen = AppScreen.TECHNOLOGIES
                 settingsRect.contains(x, y) -> openInfo(AppScreen.SETTINGS)
                 codexRect.contains(x, y) -> openInfo(AppScreen.CODEX)
                 newGameRect.contains(x, y) -> { saveGame(); screen = AppScreen.MENU }
@@ -1136,6 +1855,31 @@ private class CivilizationView(context: Context) : View(context) {
                 backRect.contains(x, y) -> screen = lastInfoScreen
             }
             AppScreen.CODEX -> if (backRect.contains(x, y)) screen = lastInfoScreen
+            AppScreen.DIPLOMACY -> {
+                when {
+                    diplomacyPrevRect.contains(x, y) -> diplomacyIndex = (diplomacyIndex - 1).mod(game.rivals.size.coerceAtLeast(1))
+                    diplomacyNextRect.contains(x, y) -> diplomacyIndex = (diplomacyIndex + 1).mod(game.rivals.size.coerceAtLeast(1))
+                    diplomacyBackRect.contains(x, y) -> screen = AppScreen.GAME
+                    else -> diplomacyActionRects.firstOrNull { it.first.contains(x, y) }?.let { action ->
+                        val id = game.rivals.getOrNull(diplomacyIndex)?.profile?.id
+                        if (id != null) {
+                            when (action.second) {
+                                0 -> game.signTradeAgreement(id)
+                                1 -> game.signNonAggression(id)
+                                2 -> game.signAlliance(id)
+                                3 -> game.sendDiplomaticGift(id)
+                                4 -> {
+                                    val rival = game.rivalById(id)
+                                    if (rival?.atWar == true) game.offerPeace(id) else game.declareWar(id)
+                                }
+                            }
+                            saveGame()
+                            feedback()
+                        }
+                    }
+                }
+            }
+            AppScreen.TECHNOLOGIES -> if (technologyBackRect.contains(x, y)) screen = AppScreen.PAUSE
         }
         invalidate()
         return true
