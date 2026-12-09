@@ -561,6 +561,42 @@ func _on_end_turn() -> void:
     game.save_campaign()
     _refresh_all()
 
+func _save_campaign() -> void:
+    game.message = "Кампания сохранена"
+    game.save_campaign()
+    _refresh_header()
+
+func _confirm_new_campaign() -> void:
+    var dialog = ConfirmationDialog.new()
+    dialog.title = Loc.translate("Новая кампания")
+    dialog.dialog_text = Loc.translate("Начать новую кампанию? Текущее сохранение будет заменено.")
+    dialog.confirmed.connect(_start_new_campaign)
+    add_child(dialog)
+    dialog.popup_centered()
+
+func _start_new_campaign() -> void:
+    game.new_campaign(5, 1, int(Time.get_unix_time_from_system()) % 2000000000)
+    selected_hex = Vector2i.ZERO
+    selected_unit_id = 1
+    selected_city_id = -1
+    move_mode = false
+    active_tab = "map"
+    game.save_campaign()
+    _create_map_view()
+    _refresh_all()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if not event is InputEventKey or not event.pressed or event.echo:
+        return
+    if event.keycode == KEY_N:
+        _on_end_turn()
+    elif event.keycode == KEY_S and event.ctrl_pressed:
+        _save_campaign()
+    elif event.keycode == KEY_ESCAPE:
+        move_mode = false
+        active_tab = "map"
+        _refresh_side_panel()
+
 func _on_mode_changed(index: int) -> void:
     view_mode = ["2D","2.5D","3D"][index]
     _create_map_view()
