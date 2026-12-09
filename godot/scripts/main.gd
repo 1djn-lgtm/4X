@@ -291,6 +291,7 @@ func _refresh_header() -> void:
     message_label.text = Loc.translate(game.message)
     score_label.text = Loc.translate("ОЧКИ") + " " + str(game.score())
     end_turn_button.text = Loc.translate("ИМПЕРИЯ ПРОЦВЕТАЕТ") if game.game_over else Loc.translate("ЗАВЕРШИТЬ ХОД  ›")
+    end_turn_button.disabled = game.game_over
 
 func _refresh_side_panel() -> void:
     for child in right_content.get_children():
@@ -308,22 +309,32 @@ func _show_selection() -> void:
     var unit = game.unit_by_id(selected_unit_id)
     var city = game.city_at(selected_hex.x, selected_hex.y)
     var tile = game.get_tile(selected_hex.x, selected_hex.y)
+    var unit_on_selected_hex = not unit.is_empty() and int(unit.q) == selected_hex.x and int(unit.r) == selected_hex.y
     var title := "Неизведанная территория"
     var description := "Отправь отряд, чтобы открыть эту часть карты"
-    if not unit.is_empty() and unit.owner == "player" and unit.q == selected_hex.x and unit.r == selected_hex.y:
+    if unit_on_selected_hex:
         title = {
             "settler":"Поселенец","warrior":"Воин","scout":"Разведчик",
-            "archer":"Лучник","spearman":"Копейщик"
+            "archer":"Лучник","spearman":"Копейщик","barbarian":"Варвары"
         }.get(str(unit.type), "Отряд")
-        description = "Здоровье: " + str(unit.hp) + " · Ходы: " + str(unit.moves)
+        description = "Здоровье: " + str(unit.hp)
+        if unit.owner == "player":
+            description += " · Ходы: " + str(unit.moves)
+        else:
+            var faction = game._faction(str(unit.owner))
+            description += " · " + str(faction.get("name", "Вражеский отряд"))
     elif not city.is_empty():
-        title = city.name
+        title = str(city.name)
         description = "Население: " + str(city.population) + " · Оборона: " + str(city.defense)
+        if city.owner != "player":
+            var owner = game._faction(str(city.owner))
+            description += " · " + str(owner.get("name", "Чужая держава"))
     elif not tile.is_empty():
         title = Loc.translate(TERRAIN_RU.get(str(tile.terrain), str(tile.terrain)))
         description = "Река" if tile.river else "Открой соседние клетки и развивай земли"
         if str(tile.wonder) != "": description += " · " + Loc.translate(str(tile.wonder))
         if str(tile.resource) != "": description += " · " + Loc.translate(RESOURCE_RU.get(str(tile.resource), str(tile.resource)))
+        if str(tile.improvement) != "": description += " · " + ("Ферма" if tile.improvement == "farm" else "Рудник")
     _section(title)
     _muted(description)
     _muted("ЦЕЛИ КАМПАНИИ")
@@ -331,7 +342,7 @@ func _show_selection() -> void:
     _muted("Наука: " + ("✓" if "astronomy" in game.technologies else str(game.technologies.size()) + "/15") + " · " + str(game.owned_cities().size()) + "/4 города")
     _muted("Культура: " + str(mini(game.culture,220)) + "/220 · " + str(game.owned_cities().size()) + "/3 города")
     right_content.add_child(HSeparator.new())
-    var own_unit = not unit.is_empty() and unit.owner == "player"
+    var own_unit = unit_on_selected_hex and unit.owner == "player"
     if own_unit:
         if unit.type == "settler":
             _action_button("ОСНОВАТЬ ГОРОД", "found", game.can_found(unit.id))
@@ -348,8 +359,8 @@ func _show_selection() -> void:
         _action_button("ОЧЕРЕДЬ: КОПЕЙЩИК", "queue_spearman", city.production != "spearman")
         _action_button("ОЧЕРЕДЬ: ПОСЕЛЕНЕЦ", "queue_settler", city.production != "settler")
     elif not tile.is_empty() and tile.discovered:
-        _action_button("ПОСТРОИТЬ ФЕРМУ · 12 ◈", "farm", game.gold >= 12 and tile.improvement == "")
-        _action_button("ПОСТРОИТЬ РУДНИК · 12 ◈", "mine", game.gold >= 12 and tile.improvement == "")
+        _action_button("ПОСТРОИТЬ ФЕРМУ · 12 ◈", "farm", game.can_build_improvement(selected_hex.x, selected_hex.y, "farm"))
+        _action_button("ПОСТРОИТЬ РУДНИК · 12 ◈", "mine", game.can_build_improvement(selected_hex.x, selected_hex.y, "mine"))
     if move_mode:
         _action_button("ОТМЕНИТЬ ПЕРЕМЕЩЕНИЕ", "cancel_move", true)
 
@@ -414,10 +425,14 @@ func _show_research() -> void:
     else:
         _section(str(current.name))
         _muted(str(current.era) + " · " + str(game.science) + " / " + str(current.cost) + " науки")
+    _muted("Открывай технологии последовательно: часть знаний требует предварительных исследований.")
     for tech in StateScript.TECHS:
-        if tech.id in game.technologies: continue
+        if tech.id in game.technologies:
+            continue
+        var available = game.is_tech_available(str(tech.id))
         var btn = _button(str(tech.name) + " · " + str(tech.cost), tech.id == game.selected_tech)
-        btn.pressed.connect(func(tech_id: String = tech.id):
+        btn.disabled = not available or game.game_over
+        btn.pressed.connect(func(tech_id: String = str(tech.id)):
             game.choose_research(tech_id)
             game.save_campaign()
             _refresh_all()
@@ -556,21 +571,20 @@ func _select_hex(q: int, r: int) -> void:
         else:
             var moved = game.unit_by_id(selected_unit_id)
             if not moved.is_empty():
-                selected_hex = Vector2i(moved.q,moved.r)
+                selected_hex = Vector2i(moved.q, moved.r)
         game.save_campaign()
         _refresh_all()
         return
-    selected_hex = Vector2i(q,r)
-    var unit = game.unit_at(q,r,"player")
-    var city = game.city_at(q,r)
-    if not unit.is_empty():
-        selected_unit_id = unit.id
-        selected_city_id = -1
-    elif not city.is_empty():
-        selected_city_id = city.id
-        selected_unit_id = -1
-    else:
-        selected_city_id = -1
+    selected_hex = Vector2i(q, r)
+    selected_unit_id = -1
+    selected_city_id = -1
+    var tile = game.get_tile(q, r)
+    var unit = game.unit_at(q, r)
+    var city = game.city_at(q, r)
+    if not unit.is_empty() and not tile.is_empty() and tile.visible:
+        selected_unit_id = int(unit.id)
+    elif not city.is_empty() and not tile.is_empty() and tile.discovered:
+        selected_city_id = int(city.id)
     _refresh_all()
 
 func _on_action_pressed(action: String) -> void:
@@ -606,7 +620,12 @@ func _on_action_pressed(action: String) -> void:
     _refresh_all()
 
 func _on_end_turn() -> void:
+    if game.game_over:
+        return
     game.end_turn()
+    if game.unit_by_id(selected_unit_id).is_empty():
+        selected_unit_id = -1
+        selected_city_id = -1
     game.save_campaign()
     _refresh_all()
 
