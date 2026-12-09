@@ -22,7 +22,6 @@ const FACTION_COLORS := {
     "player": Color("#d9b36b"),
     "westmark": Color("#72b8c2"),
     "sylvanor": Color("#88b77d"),
-    "karajar": Color("#c87961"),
     "barbarian": Color("#c6534d")
 }
 
@@ -83,7 +82,9 @@ func _draw_tile(tile: Dictionary, center: Vector2) -> void:
     var border := Color("#172a2b")
     var territory = str(tile.get("owner", ""))
     if territory != "":
-        border = FACTION_COLORS.get(territory, border)
+        var faction_color: Color = FACTION_COLORS.get(territory, border)
+        draw_colored_polygon(points, Color(faction_color.r, faction_color.g, faction_color.b, 0.14))
+        border = faction_color
     if tile.q == selected.x and tile.r == selected.y:
         border = Color("#ffe4a0")
     var outline = PackedVector2Array(points)
@@ -93,7 +94,10 @@ func _draw_tile(tile: Dictionary, center: Vector2) -> void:
         _draw_text(center + Vector2(0, 5), "?", 14, Color("#60747a"))
         return
     if not tile.visible:
-        draw_colored_polygon(points, Color(0.04, 0.08, 0.10, 0.46))
+        draw_colored_polygon(points, Color(0.04, 0.08, 0.10, 0.50))
+        var remembered_city = state.city_at(tile.q, tile.r)
+        if not remembered_city.is_empty():
+            _draw_city(remembered_city, center)
         return
     _draw_terrain(terrain, center)
     if tile.river:
@@ -124,7 +128,11 @@ func _draw_tile(tile: Dictionary, center: Vector2) -> void:
 
 func _draw_terrain(terrain: String, center: Vector2) -> void:
     var r = hex_size
-    if terrain in ["forest", "jungle"]:
+    if terrain == "plains":
+        for offset in [-0.34, -0.12, 0.16, 0.36]:
+            var x = center.x + r * offset
+            draw_line(Vector2(x - r * 0.06, center.y + r * 0.10), Vector2(x + r * 0.02, center.y - r * 0.08), Color("#c0cf8b"), 1.0)
+    elif terrain in ["forest", "jungle"]:
         for offset in [-0.28, 0.0, 0.28]:
             var x = center.x + r * offset
             var tree = PackedVector2Array([
@@ -164,6 +172,8 @@ func _draw_terrain(terrain: String, center: Vector2) -> void:
     elif terrain == "marsh":
         for offset in [-0.25, 0.0, 0.25]:
             draw_line(center + Vector2(r * offset, r * 0.28), center + Vector2(r * (offset + 0.08), -r * 0.24), Color("#c8d6a5"), 1.4)
+        draw_circle(center + Vector2(-r * 0.24, -r * 0.13), maxf(1.0, r * 0.045), Color("#a7c2a0"))
+        draw_circle(center + Vector2(r * 0.25, r * 0.03), maxf(1.0, r * 0.04), Color("#a7c2a0"))
 
 func _draw_wonder(center: Vector2) -> void:
     var star_center = center + Vector2(0, -hex_size * 0.26)
@@ -175,28 +185,42 @@ func _draw_wonder(center: Vector2) -> void:
         draw_line(start, finish, Color("#fff0be"), 1.3)
 
 func _draw_city(city: Dictionary, center: Vector2) -> void:
-    var tint = FACTION_COLORS.get(str(city.owner), Color("#d9b36b"))
+    var tint: Color = FACTION_COLORS.get(str(city.owner), Color("#d9b36b"))
     if pixel_style:
-        draw_rect(Rect2(center + Vector2(-hex_size * 0.30, -hex_size * 0.30), Vector2(hex_size * 0.60, hex_size * 0.60)), tint)
-        draw_rect(Rect2(center + Vector2(-hex_size * 0.16, -hex_size * 0.16), Vector2(hex_size * 0.32, hex_size * 0.32)), Color("#263b35"))
+        draw_rect(Rect2(center + Vector2(-hex_size * 0.32, -hex_size * 0.32), Vector2(hex_size * 0.64, hex_size * 0.64)), Color("#172a2b"))
+        draw_rect(Rect2(center + Vector2(-hex_size * 0.27, -hex_size * 0.27), Vector2(hex_size * 0.54, hex_size * 0.54)), tint)
+        draw_rect(Rect2(center + Vector2(-hex_size * 0.14, -hex_size * 0.15), Vector2(hex_size * 0.28, hex_size * 0.28)), Color("#e8dfc7"))
     else:
-        draw_circle(center + Vector2(0, -hex_size * 0.15), hex_size * 0.32, tint)
+        draw_circle(center + Vector2(0, -hex_size * 0.12), hex_size * 0.34, Color("#172a2b"))
+        draw_circle(center + Vector2(0, -hex_size * 0.15), hex_size * 0.29, tint)
         draw_colored_polygon(PackedVector2Array([
-            center + Vector2(-hex_size * 0.19, hex_size * 0.18),
-            center + Vector2(0, -hex_size * 0.24),
-            center + Vector2(hex_size * 0.19, hex_size * 0.18)
-        ]), Color("#263b35"))
-    _draw_text(center + Vector2(0, hex_size * 0.08), "⌂", 13, Color("#fff1d2"))
+            center + Vector2(-hex_size * 0.22, hex_size * 0.20),
+            center + Vector2(-hex_size * 0.15, -hex_size * 0.12),
+            center + Vector2(-hex_size * 0.02, -hex_size * 0.28),
+            center + Vector2(hex_size * 0.12, -hex_size * 0.11),
+            center + Vector2(hex_size * 0.22, hex_size * 0.20)
+        ]), Color("#e7dcc1"))
+        draw_line(center + Vector2(hex_size * 0.19, -hex_size * 0.22), center + Vector2(hex_size * 0.19, -hex_size * 0.56), Color("#e9d8b2"), 1.4)
+        draw_colored_polygon(PackedVector2Array([
+            center + Vector2(hex_size * 0.20, -hex_size * 0.55),
+            center + Vector2(hex_size * 0.48, -hex_size * 0.48),
+            center + Vector2(hex_size * 0.20, -hex_size * 0.36)
+        ]), tint)
+    _draw_text(center + Vector2(0, hex_size * 0.14), "⌂", 12, Color("#fff1d2"))
 
 func _draw_unit(unit: Dictionary, center: Vector2) -> void:
-    var tint = FACTION_COLORS.get(str(unit.owner), Color("#c6534d"))
-    var token = "S" if unit.type == "settler" else ("B" if unit.type == "barbarian" else "W")
+    var tint: Color = FACTION_COLORS.get(str(unit.owner), Color("#c6534d"))
+    var tokens = {"settler":"S","scout":"R","warrior":"W","archer":"A","spearman":"P","barbarian":"B"}
+    var token = str(tokens.get(str(unit.type), "U"))
+    var badge_center = center + Vector2(hex_size * 0.52, -hex_size * 0.46)
     if pixel_style:
-        draw_rect(Rect2(center + Vector2(hex_size * 0.30, -hex_size * 0.78), Vector2(hex_size * 0.48, hex_size * 0.48)), tint)
-        _draw_text(center + Vector2(hex_size * 0.54, -hex_size * 0.43), token, 8, Color("#172729"))
+        draw_rect(Rect2(badge_center - Vector2(hex_size * 0.26, hex_size * 0.26), Vector2(hex_size * 0.52, hex_size * 0.52)), Color("#172729"))
+        draw_rect(Rect2(badge_center - Vector2(hex_size * 0.22, hex_size * 0.22), Vector2(hex_size * 0.44, hex_size * 0.44)), tint)
+        _draw_text(badge_center + Vector2(0, 4), token, 8, Color("#172729"))
     else:
-        draw_circle(center + Vector2(hex_size * 0.52, -hex_size * 0.46), hex_size * 0.25, tint)
-        _draw_text(center + Vector2(hex_size * 0.52, -hex_size * 0.42), token, 9, Color("#172729"))
+        draw_circle(badge_center, hex_size * 0.28, Color("#172729"))
+        draw_circle(badge_center, hex_size * 0.235, tint)
+        _draw_text(badge_center + Vector2(0, 4), token, 9, Color("#172729"))
 
 func _draw_compass() -> void:
     var origin = map_rect.position + Vector2(28, 28)
