@@ -36,6 +36,7 @@ const UNIT_ORDERS := [
     {"id":"spearman","name":"Копейщик","cost":44,"unit":"spearman","requires":"bronze"},
     {"id":"settler","name":"Поселенец","cost":58,"unit":"settler","requires":"pottery"}
 ]
+const WONDER_NAMES := ["Колонны титанов","Серебряный водопад","Сад первых королей","Небесный кратер","Хрустальная роща"]
 const CITY_NAMES := ["Новгород","Рассвет","Златоград","Северин","Аурелия","Вольный","Торнхольм","Элдория","Каменный Предел","Лесная Гавань"]
 
 var radius := 5
