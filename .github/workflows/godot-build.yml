@@ -1,4 +1,4 @@
-name: Godot validation and export
+name: Godot 0.6.1 validation and export
 
 on:
   push:
@@ -67,7 +67,7 @@ jobs:
       - name: Upload project source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: Empire-Rise-Godot-0.6.0-Source
+          name: Empire-Rise-Godot-0.6.1-Source
           path: godot/
           if-no-files-found: error
           retention-days: 30
@@ -165,41 +165,41 @@ jobs:
         run: mkdir -p "$GITHUB_WORKSPACE/build"
 
       - name: Export Android APK
-        run: "$GODOT_BIN --headless --path godot --export-debug Android $GITHUB_WORKSPACE/build/Empire-Rise-0.6.0.apk"
+        run: "$GODOT_BIN --headless --path godot --export-debug Android $GITHUB_WORKSPACE/build/Empire-Rise-0.6.1.apk"
 
       - name: Export Windows desktop
-        run: "$GODOT_BIN --headless --path godot --export-release 'Windows Desktop' $GITHUB_WORKSPACE/build/Empire-Rise-0.6.0-Windows.exe"
+        run: "$GODOT_BIN --headless --path godot --export-release 'Windows Desktop' $GITHUB_WORKSPACE/build/Empire-Rise-0.6.1-Windows.exe"
 
       - name: Export Linux desktop
-        run: "$GODOT_BIN --headless --path godot --export-release 'Linux/X11' $GITHUB_WORKSPACE/build/Empire-Rise-0.6.0-Linux.x86_64"
+        run: "$GODOT_BIN --headless --path godot --export-release 'Linux/X11' $GITHUB_WORKSPACE/build/Empire-Rise-0.6.1-Linux.x86_64"
 
       - name: Verify exported packages
         run: |
-          test -s build/Empire-Rise-0.6.0.apk
-          test -s build/Empire-Rise-0.6.0-Windows.exe
-          test -s build/Empire-Rise-0.6.0-Linux.x86_64
-          file build/Empire-Rise-0.6.0.apk build/Empire-Rise-0.6.0-Windows.exe build/Empire-Rise-0.6.0-Linux.x86_64
+          test -s build/Empire-Rise-0.6.1.apk
+          test -s build/Empire-Rise-0.6.1-Windows.exe
+          test -s build/Empire-Rise-0.6.1-Linux.x86_64
+          file build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64
 
       - name: Upload Android and PC builds
         uses: actions/upload-artifact@v4
         with:
-          name: Empire-Rise-Godot-0.6.0-Android-Windows-Linux
+          name: Empire-Rise-Godot-0.6.1-Android-Windows-Linux
           path: |
-            build/Empire-Rise-0.6.0.apk
-            build/Empire-Rise-0.6.0-Windows.exe
-            build/Empire-Rise-0.6.0-Linux.x86_64
+            build/Empire-Rise-0.6.1.apk
+            build/Empire-Rise-0.6.1-Windows.exe
+            build/Empire-Rise-0.6.1-Linux.x86_64
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish Godot 0.6.0 test release
+      - name: Publish Godot 0.6.1 test release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="godot-v0.6.0"
+          TAG="godot-v0.6.1"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/Empire-Rise-0.6.0.apk build/Empire-Rise-0.6.0-Windows.exe build/Empire-Rise-0.6.0-Linux.x86_64 --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG" build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64 --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" build/Empire-Rise-0.6.0.apk build/Empire-Rise-0.6.0-Windows.exe build/Empire-Rise-0.6.0-Linux.x86_64               --repo "$GITHUB_REPOSITORY"               --title "Empire: Rise — Godot 0.6.0"               --notes "Test build on Godot 4.7.2 stable. Includes Android landscape APK, Windows and Linux desktop builds, 2D/2.5D/3D render modes, RU/EN/ES localization. The Android package is debug-signed for sideload testing and is not a Play Store production release."               --prerelease
+            gh release create "$TAG" build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64               --repo "$GITHUB_REPOSITORY"               --title "Empire: Rise — Godot 0.6.1"               --notes "Test build on Godot 4.7.2 stable. Includes Android landscape APK, Windows and Linux desktop builds, exactly three civilizations (Aurelia, Westmark and Sylvanor), improved turn-based combat and AI, branching research, safer saves, polished 2D/2.5D/3D map modes, and RU/EN/ES localization. The Android package is debug-signed for sideload testing and is not a Play Store production release."               --prerelease
           fi
