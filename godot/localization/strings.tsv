@@ -215,3 +215,16 @@ key	en	es
 Враг ранен. Нужна ещё одна атака	Enemy wounded. Another attack is needed	Enemigo herido. Se necesita otro ataque
 Варвары уничтожили твой отряд	Barbarians destroyed your unit	Los bárbaros destruyeron tu unidad
 Город	City	Ciudad
+Партия приостановлена. Выбери действие.	Campaign paused. Choose an action.	Partida en pausa. Elige una acción.
+ПРАВИЛА	RULES	REGLAS
+КРАТКИЕ ПРАВИЛА	QUICK RULES	REGLAS RÁPIDAS
+Основывай города поселенцами. Развивай их зданиями и отрядами. Исследуй технологии по цепочке, заключай договоры и объявляй войну. Для победы захвати две столицы, изучи астрономию и построй четыре города или накопи 220 культуры и имей три города.	Found cities with settlers. Develop them with buildings and units. Research technologies in sequence, sign treaties and declare war. Win by capturing both rival capitals, researching Astronomy and building four cities, or reaching 220 Culture with three cities.	Funda ciudades con colonos. Desarróllalas con edificios y unidades. Investiga tecnologías en orden, firma tratados y declara guerras. Gana capturando las dos capitales rivales, investigando Astronomía y fundando cuatro ciudades, o alcanzando 220 de Cultura con tres ciudades.
+УПРАВЛЕНИЕ	CONTROLS	CONTROLES
+ЛКМ / касание: выбрать гекс	Left click / tap: select a hex	Clic izquierdo / toque: elegir un hexágono
+N: завершить ход	N: end turn	N: terminar turno
+Ctrl+S: сохранить кампанию	Ctrl+S: save campaign	Ctrl+S: guardar campaña
+Esc: пауза или отмена перемещения	Esc: pause or cancel movement	Esc: pausar o cancelar movimiento
+Захвачены столицы обоих соперников.	Both rival capitals have been captured.	Has capturado las dos capitales rivales.
+Культурное наследие Аурелии стало величайшим.	Aurelia's cultural legacy is unmatched.	El legado cultural de Aurelia no tiene rival.
+Империя достигла своей цели.	The empire has achieved its goal.	El imperio ha alcanzado su objetivo.
+Не удалось сохранить кампанию	Could not save the campaign	No se pudo guardar la campaña
