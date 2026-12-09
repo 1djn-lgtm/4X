@@ -39,7 +39,6 @@ var end_turn_button: Button
 var current_detail_label: Label
 
 func _ready() -> void:
-    Loc._ready()
     game = StateScript.new()
     game.new_campaign(5, 1, int(Time.get_unix_time_from_system()) % 2000000000)
     _build_interface()
@@ -289,7 +288,7 @@ func _show_selection() -> void:
     _muted("Доминирование: " + str(_captured_capitals()) + "/2")
     _muted("Наука: " + ("✓" if "astronomy" in game.technologies else str(game.technologies.size()) + "/15") + " · " + str(game.owned_cities().size()) + "/4 города")
     _muted("Культура: " + str(mini(game.culture,220)) + "/220 · " + str(game.owned_cities().size()) + "/3 города")
-    HSeparator.new()
+    right_content.add_child(HSeparator.new())
     var own_unit = not unit.is_empty() and unit.owner == "player"
     if own_unit:
         if unit.type == "settler":
@@ -334,7 +333,7 @@ func _show_research() -> void:
     else:
         _section(str(current.name))
         _muted(str(current.era) + " · " + str(game.science) + " / " + str(current.cost) + " науки")
-    for tech in game.TECHS:
+    for tech in StateScript.TECHS:
         if tech.id in game.technologies: continue
         var btn = _button(str(tech.name) + " · " + str(tech.cost), tech.id == game.selected_tech)
         btn.pressed.connect(func(tech_id: String = tech.id):
