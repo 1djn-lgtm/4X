@@ -278,6 +278,14 @@
       }
       if (t.resource === "gems") totals.gold += 1;
       if (t.resource === "wheat" || t.resource === "fish") totals.food += 1;
+      if (t.resource === "iron" || t.resource === "horses") totals.production += 1;
+      if (t.river) { totals.food += 1; totals.gold += 1; }
+      if (t.improvement && IMPROVEMENTS[t.improvement]) {
+        const improvement = IMPROVEMENTS[t.improvement];
+        totals.food += improvement.food || 0;
+        totals.production += improvement.production || 0;
+        totals.gold += improvement.gold || 0;
+      }
     });
     return totals;
   }
@@ -370,6 +378,10 @@
     attacker.veteran += 1;
     if (defender.hp <= 0) {
       game.units = game.units.filter(function (u) { return u.id !== defender.id; });
+      if (defender.owner === "barbarian") {
+        const clearedTile = tileAt(game, defender.q, defender.r);
+        if (clearedTile) clearedTile.camp = false;
+      }
       attacker.q = defender.q; attacker.r = defender.r;
       log(game, ownerName(game, attacker.owner) + " победил отряд " + ownerName(game, defender.owner) + ".", "combat");
       return { won: true };
@@ -550,6 +562,21 @@
       }
     });
     f.techLevel = Math.min(TECHS.length, Math.floor(f.science / 45));
+    if (f.aggression > 70 && f.treaties.peace <= 0 && f.treaties.alliance <= 0 && !f.atWar) {
+      const borderDistance = Math.min.apply(null,
+        ownedCities(game, "player").map(function (city) {
+          return Math.min.apply(null, cities.map(function (rivalCity) { return axialDistance(city, rivalCity); }));
+        }).concat([99]));
+      if (borderDistance <= 3) {
+        f.relation = Math.max(-100, f.relation - 4);
+        f.mood = "Раздражение у пограничных поселений";
+        if (f.relation <= -35) {
+          f.atWar = true;
+          f.lastAction = "Объявлена война Аурелии";
+          log(game, f.name + " объявил войну Аурелии из-за пограничного конфликта!", "combat");
+        }
+      }
+    }
     let settlers = ownedUnits(game, owner).filter(function (u) { return u.type === "settler"; });
     const desiredCities = owner === "karajar" ? 4 : 3;
     if (settlers.length === 0 && cities.length < desiredCities && f.gold >= UNITS.settler.cost + 8) {

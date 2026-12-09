@@ -49,6 +49,39 @@ run("player can move and establish a second city", function () {
   assert.equal(Core.ownedCities(game, "player").length, 2);
 });
 
+
+run("farms, mines and rivers affect city economy", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 777 });
+  const city = Core.ownedCities(game, "player")[0];
+  const farmTile = Core.tileAt(game, 0, 1);
+  const mineTile = Core.tileAt(game, 1, 0);
+  farmTile.owner = "player";
+  farmTile.terrain = "plains";
+  farmTile.improvement = "farm";
+  mineTile.owner = "player";
+  mineTile.terrain = "hills";
+  mineTile.improvement = "mine";
+  mineTile.river = true;
+  const yieldNow = Core.cityYield(game, city);
+  assert.ok(yieldNow.food >= 4);
+  assert.ok(yieldNow.production >= 3);
+  assert.ok(yieldNow.gold >= 4);
+});
+
+run("defeating a neutral barbarian clears its camp", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 777 });
+  game.units = game.units.filter(u => u.owner !== "barbarian");
+  const tile = Core.tileAt(game, 1, 1);
+  tile.terrain = "plains";
+  tile.camp = true;
+  game.units.push({ id: 999, type: "barbarian", owner: "barbarian", q: 1, r: 1, hp: 2, moves: 1, veteran: 0, fortified: false });
+  const warrior = game.units.find(u => u.owner === "player" && u.type === "warrior");
+  const result = Core.moveUnit(game, warrior.id, 1, 1);
+  assert.equal(result.ok, true);
+  assert.equal(game.units.some(u => u.id === 999), false);
+  assert.equal(tile.camp, false);
+});
+
 run("campaign save restores map, cities, units and treasury", function () {
   const game = Core.createGame({ radius: 4, difficulty: 0, seed: 987 });
   game.gold += 37;

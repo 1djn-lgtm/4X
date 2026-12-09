@@ -33,10 +33,10 @@ The app caches its files after the first successful load. Campaign state is stor
 - City founding, settlement expansion, population, city focus and production queues.
 - Buildings: granary, library, barracks, market, walls, monument, university, harbor and workshop.
 - Units: settlers, warriors, archers, spearmen, scouts and rival armies.
-- Strategic improvements: farms, mines, lumber mills and pastures.
+- Strategic improvements: farms, mines, lumber mills and pastures, with city-yield bonuses applied during each turn.
 - Fifteen technologies across four eras, with prerequisites and selected research.
 - Diplomacy: gifts, trade agreements, non-aggression pacts, alliances, war and peace.
-- AI expansion, production, movement, attacks and sieges.
+- AI expansion, production, border pressure, movement, attacks and sieges.
 - Three victory paths: domination, science and culture.
 - Local auto-save, manual export/import and an in-game chronicle.
 - Service-worker cache for offline reopening after the first load.
