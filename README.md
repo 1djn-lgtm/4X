@@ -66,7 +66,7 @@ The APK from Actions is a debug-signed test build. It is not a Play Store produc
 
 ## PC edition
 
-The desktop client in `desktop/` packages the same strategy interface and simulation into an offline desktop application for Windows, macOS and Linux. It is the supported PC release; the former iPhone/PWA target has been removed. It uses Electron 45.6.2 and electron-builder 26.18.1.
+The desktop client in `desktop/` packages the same strategy interface and simulation into an offline desktop application for Windows, macOS and Linux. It is the supported PC release; the former iPhone/PWA target has been removed. The desktop bundle is validated on Windows, macOS and Linux by separate CI jobs. It uses Electron 45.6.2 and electron-builder 26.18.1.
 
 Build locally:
 
