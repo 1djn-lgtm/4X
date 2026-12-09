@@ -418,9 +418,9 @@ func move_unit(unit_id: int, q: int, r: int) -> bool:
             unit.r = r
             message = "Победа в бою: клетка занята"
     else:
-        unit.q=q
-        unit.r=r
-        unit.moves=0
+        unit.q = q
+        unit.r = r
+        unit.moves = maxi(0, int(unit.moves) - 1)
         message = "Отряд переместился"
     _update_vision()
     _check_victory()
@@ -453,22 +453,68 @@ func _attack(attacker: Dictionary, defender: Dictionary) -> bool:
     _log(message)
     return false
 
-func attack_nearby(unit_id: int) -> bool:
+func _has_ranged_line_of_sight(from_q: int, from_r: int, to_q: int, to_r: int) -> bool:
+    if axial_distance(from_q, from_r, to_q, to_r) != 2:
+        return true
+    for tile in tiles:
+        if axial_distance(from_q, from_r, int(tile.q), int(tile.r)) == 1 and axial_distance(int(tile.q), int(tile.r), to_q, to_r) == 1:
+            if str(tile.terrain) not in ["mountain", "water"]:
+                return true
+    return false
+
+func can_attack_nearby(unit_id: int) -> bool:
     var unit = unit_by_id(unit_id)
     if game_over or unit.is_empty() or unit.owner != "player" or unit.type not in ["warrior","archer","spearman"] or unit.moves <= 0:
         return false
-    for enemy in units.duplicate():
+    var attack_range = 2 if unit.type == "archer" else 1
+    for enemy in units:
         if enemy.owner == "player":
             continue
         var faction = _faction(str(enemy.owner))
-        if enemy.owner == "barbarian" or faction.get("war",false):
-            if axial_distance(unit.q,unit.r,enemy.q,enemy.r) == 1:
-                _attack(unit,enemy)
-                _update_vision()
-                _check_victory()
-                return true
-    message = "Рядом нет доступной цели"
+        if enemy.owner != "barbarian" and not faction.get("war", false):
+            continue
+        var distance = axial_distance(unit.q, unit.r, int(enemy.q), int(enemy.r))
+        if distance < 1 or distance > attack_range:
+            continue
+        var target_tile = get_tile(int(enemy.q), int(enemy.r))
+        if target_tile.is_empty() or not bool(target_tile.get("visible", false)):
+            continue
+        if distance == 2 and not _has_ranged_line_of_sight(int(unit.q), int(unit.r), int(enemy.q), int(enemy.r)):
+            continue
+        return true
     return false
+
+func attack_nearby(unit_id: int) -> bool:
+    if not can_attack_nearby(unit_id):
+        message = "Рядом нет доступной цели"
+        return false
+    var unit = unit_by_id(unit_id)
+    var attack_range = 2 if unit.type == "archer" else 1
+    var target = {}
+    var best_distance = 999
+    for enemy in units:
+        if enemy.owner == "player":
+            continue
+        var faction = _faction(str(enemy.owner))
+        if enemy.owner != "barbarian" and not faction.get("war", false):
+            continue
+        var distance = axial_distance(unit.q, unit.r, int(enemy.q), int(enemy.r))
+        if distance < 1 or distance > attack_range or distance >= best_distance:
+            continue
+        var target_tile = get_tile(int(enemy.q), int(enemy.r))
+        if target_tile.is_empty() or not bool(target_tile.get("visible", false)):
+            continue
+        if distance == 2 and not _has_ranged_line_of_sight(int(unit.q), int(unit.r), int(enemy.q), int(enemy.r)):
+            continue
+        target = enemy
+        best_distance = distance
+    if target.is_empty():
+        message = "Рядом нет доступной цели"
+        return false
+    _attack(unit, target)
+    _update_vision()
+    _check_victory()
+    return true
 
 func can_siege(unit_id: int) -> bool:
     var unit=unit_by_id(unit_id)
