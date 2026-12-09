@@ -3,21 +3,21 @@ class_name EmpireState
 
 const SEASONS := ["Весна", "Лето", "Осень", "Зима"]
 const TECHS := [
-    {"id":"agriculture","name":"Земледелие","cost":12,"era":"Древность"},
-    {"id":"pottery","name":"Гончарное дело","cost":24,"era":"Древность"},
-    {"id":"writing","name":"Письменность","cost":42,"era":"Древность"},
-    {"id":"bronze","name":"Обработка бронзы","cost":64,"era":"Древность"},
-    {"id":"wheel","name":"Колесо","cost":88,"era":"Классика"},
-    {"id":"currency","name":"Валюта","cost":116,"era":"Классика"},
-    {"id":"architecture","name":"Архитектура","cost":148,"era":"Классика"},
-    {"id":"mathematics","name":"Математика","cost":184,"era":"Классика"},
-    {"id":"engineering","name":"Инженерное дело","cost":222,"era":"Средневековье"},
-    {"id":"education","name":"Образование","cost":264,"era":"Средневековье"},
-    {"id":"compass","name":"Компас","cost":310,"era":"Средневековье"},
-    {"id":"banking","name":"Банковское дело","cost":360,"era":"Средневековье"},
-    {"id":"gunpowder","name":"Порох","cost":420,"era":"Возрождение"},
-    {"id":"printing","name":"Печатный станок","cost":490,"era":"Возрождение"},
-    {"id":"astronomy","name":"Астрономия","cost":570,"era":"Возрождение"}
+    {"id":"agriculture","name":"Земледелие","cost":12,"era":"Древность","requires":[]},
+    {"id":"pottery","name":"Гончарное дело","cost":24,"era":"Древность","requires":["agriculture"]},
+    {"id":"writing","name":"Письменность","cost":42,"era":"Древность","requires":["pottery"]},
+    {"id":"bronze","name":"Обработка бронзы","cost":64,"era":"Древность","requires":["pottery"]},
+    {"id":"wheel","name":"Колесо","cost":88,"era":"Классика","requires":["agriculture"]},
+    {"id":"currency","name":"Валюта","cost":116,"era":"Классика","requires":["writing"]},
+    {"id":"architecture","name":"Архитектура","cost":148,"era":"Классика","requires":["bronze"]},
+    {"id":"mathematics","name":"Математика","cost":184,"era":"Классика","requires":["writing"]},
+    {"id":"engineering","name":"Инженерное дело","cost":222,"era":"Средневековье","requires":["architecture","mathematics"]},
+    {"id":"education","name":"Образование","cost":264,"era":"Средневековье","requires":["mathematics"]},
+    {"id":"compass","name":"Компас","cost":310,"era":"Средневековье","requires":["wheel"]},
+    {"id":"banking","name":"Банковское дело","cost":360,"era":"Средневековье","requires":["currency"]},
+    {"id":"gunpowder","name":"Порох","cost":420,"era":"Возрождение","requires":["engineering"]},
+    {"id":"printing","name":"Печатный станок","cost":490,"era":"Возрождение","requires":["education"]},
+    {"id":"astronomy","name":"Астрономия","cost":570,"era":"Возрождение","requires":["compass","education"]}
 ]
 const BUILDINGS := [
     {"id":"granary","name":"Амбар","cost":42,"requires":"","effect":"Еда +2"},
@@ -86,10 +86,9 @@ func new_campaign(map_radius: int = 5, challenge: int = 1, world_seed: int = 202
     next_city_id = 1
     message = "Выбери поселенца и найди место для столицы"
     factions = [
-        {"id":"player","name":"Аурелия","title":"Союз вольных городов","color":"#d8ad62","relation":0,"war":false,"trade":0,"peace":0,"alliance":0,"gold":gold,"capital_id":-1,"aggression":35},
-        {"id":"westmark","name":"Вестмарк","title":"Купеческая лига","color":"#72b8c2","relation":12,"war":false,"trade":0,"peace":0,"alliance":0,"gold":75,"capital_id":-1,"aggression":28},
-        {"id":"sylvanor","name":"Сильванор","title":"Лесное королевство","color":"#88b77d","relation":4,"war":false,"trade":0,"peace":0,"alliance":0,"gold":72,"capital_id":-1,"aggression":34},
-        {"id":"karajar","name":"Кара-Джар","title":"Степная держава","color":"#c87961","relation":-8,"war":false,"trade":0,"peace":0,"alliance":0,"gold":58,"capital_id":-1,"aggression":88}
+        {"id":"player","name":"Аурелия","title":"Союз вольных городов","color":"#d8ad62","relation":0,"war":false,"trade":0,"peace":0,"alliance":0,"gold":gold,"capital_id":-1,"aggression":35,"trait":"Сбалансированная экономика"},
+        {"id":"westmark","name":"Вестмарк","title":"Купеческая лига","color":"#72b8c2","relation":12,"war":false,"trade":0,"peace":0,"alliance":0,"gold":75,"capital_id":-1,"aggression":42,"trait":"Торговля и золото"},
+        {"id":"sylvanor","name":"Сильванор","title":"Лесное королевство","color":"#88b77d","relation":4,"war":false,"trade":0,"peace":0,"alliance":0,"gold":72,"capital_id":-1,"aggression":58,"trait":"Леса и развитие"}
     ]
     _generate_map()
     units.append(_new_unit("settler", "player", 0, 0, 2))
@@ -97,8 +96,7 @@ func new_campaign(map_radius: int = 5, challenge: int = 1, world_seed: int = 202
     units.append(_new_unit("barbarian", "barbarian", 0, -radius, 2 if difficulty < 2 else 3))
     var capitals = [
         {"owner":"westmark","name":"Вестмарк","q":radius,"r":0},
-        {"owner":"sylvanor","name":"Сильванор","q":-radius,"r":0},
-        {"owner":"karajar","name":"Кара-Джар","q":0,"r":radius}
+        {"owner":"sylvanor","name":"Сильванор","q":-radius,"r":0}
     ]
     for capital in capitals:
         _set_safe_tile(capital.q, capital.r)
@@ -238,9 +236,29 @@ func current_tech() -> Dictionary:
         if tech.id == selected_tech: return tech
     return {}
 
-func choose_research(tech_id: String) -> bool:
+func is_tech_available(tech_id: String) -> bool:
     for tech in TECHS:
-        if tech.id == tech_id and tech.id not in technologies:
+        if str(tech.id) != tech_id or tech_id in technologies:
+            continue
+        for prerequisite in tech.get("requires", []):
+            if prerequisite not in technologies:
+                return false
+        return true
+    return false
+
+func available_technologies() -> Array:
+    var result: Array = []
+    for tech in TECHS:
+        if is_tech_available(str(tech.id)):
+            result.append(tech)
+    return result
+
+func choose_research(tech_id: String) -> bool:
+    if game_over or not is_tech_available(tech_id):
+        message = "Сначала изучи необходимые технологии"
+        return false
+    for tech in TECHS:
+        if tech.id == tech_id:
             selected_tech = tech_id
             _log("Выбрано исследование: " + tech.name)
             return true
@@ -264,6 +282,8 @@ func production_orders(city_id: int) -> Array:
     return result
 
 func set_city_production(city_id: int, order_id: String) -> bool:
+    if game_over:
+        return false
     for city in cities:
         if city.id != city_id or city.owner != "player":
             continue
@@ -336,11 +356,18 @@ func _advance_city_production(city: Dictionary) -> void:
     city.progress = 0
 
 func can_found(unit_id: int) -> bool:
+    if game_over:
+        return false
     var unit = unit_by_id(unit_id)
     if unit.is_empty() or unit.owner != "player" or unit.type != "settler" or unit.moves <= 0:
         return false
     var tile = get_tile(unit.q, unit.r)
-    return not tile.is_empty() and tile.terrain not in ["water","mountain"] and city_at(unit.q,unit.r).is_empty()
+    if tile.is_empty() or tile.terrain in ["water","mountain"] or not city_at(unit.q,unit.r).is_empty():
+        return false
+    for city in cities:
+        if axial_distance(unit.q, unit.r, city.q, city.r) < 2:
+            return false
+    return true
 
 func found_city(unit_id: int) -> bool:
     if not can_found(unit_id):
@@ -357,6 +384,8 @@ func found_city(unit_id: int) -> bool:
     return true
 
 func can_move(unit_id: int, q: int, r: int) -> bool:
+    if game_over:
+        return false
     var unit = unit_by_id(unit_id)
     if unit.is_empty() or unit.owner != "player" or unit.moves <= 0:
         return false
@@ -377,7 +406,11 @@ func move_unit(unit_id: int, q: int, r: int) -> bool:
     var unit = unit_by_id(unit_id)
     var enemy = unit_at(q,r)
     if not enemy.is_empty():
-        _attack(unit,enemy)
+        var defeated = _attack(unit,enemy)
+        if defeated:
+            unit.q = q
+            unit.r = r
+            message = "Победа в бою: клетка занята"
     else:
         unit.q=q
         unit.r=r
@@ -387,31 +420,41 @@ func move_unit(unit_id: int, q: int, r: int) -> bool:
     _check_victory()
     return true
 
-func _attack(attacker: Dictionary, defender: Dictionary) -> void:
-    var damage = 2 if (attacker.type == "archer" or (attacker.owner == "player" and "gunpowder" in technologies)) else 1
-    defender.hp -= damage
+func _attack(attacker: Dictionary, defender: Dictionary) -> bool:
+    var damage := 2 if attacker.type in ["archer", "spearman"] else 1
+    if attacker.owner == "player" and "gunpowder" in technologies:
+        damage = maxi(damage, 2)
+    if bool(defender.get("fortified", false)):
+        damage = maxi(1, damage - 1)
+        defender.fortified = false
+    defender.hp = maxi(0, int(defender.get("hp", 1)) - damage)
     attacker.moves = 0
     if defender.hp <= 0:
-        var dead_owner = defender.owner
+        var dead_owner = str(defender.owner)
         units.erase(defender)
+        if dead_owner == "barbarian":
+            var camp = get_tile(int(defender.q), int(defender.r))
+            if not camp.is_empty():
+                camp.camp = false
         if attacker.owner == "player":
             gold += 8 if dead_owner == "barbarian" else 4
-            if dead_owner == "barbarian":
-                var camp = get_tile(defender.q,defender.r)
-                if not camp.is_empty(): camp.camp = false
             message = "Враг побеждён! Казна пополнена"
-            _log(message)
         else:
-            message = "Твой отряд потерял здоровье"
-    else:
-        message = "Враг ранен. Нужна ещё одна атака"
+            message = "Вражеский отряд уничтожен"
+        _log(message)
+        return true
+    message = "Враг ранен. Нужна ещё одна атака"
+    _log(message)
+    return false
 
 func attack_nearby(unit_id: int) -> bool:
     var unit = unit_by_id(unit_id)
-    if unit.is_empty() or unit.type not in ["warrior","archer","spearman"] or unit.moves <= 0: return false
-    for enemy in units:
-        if enemy.owner == "player": continue
-        var faction = _faction(enemy.owner)
+    if game_over or unit.is_empty() or unit.owner != "player" or unit.type not in ["warrior","archer","spearman"] or unit.moves <= 0:
+        return false
+    for enemy in units.duplicate():
+        if enemy.owner == "player":
+            continue
+        var faction = _faction(str(enemy.owner))
         if enemy.owner == "barbarian" or faction.get("war",false):
             if axial_distance(unit.q,unit.r,enemy.q,enemy.r) == 1:
                 _attack(unit,enemy)
@@ -451,22 +494,32 @@ func siege_city(unit_id: int) -> bool:
             return true
     return false
 
-func build_improvement(q: int, r: int, kind: String) -> bool:
-    var tile=get_tile(q,r)
-    if tile.is_empty() or tile.improvement!="" or tile.terrain in ["water","mountain"]:
-        message="Здесь нельзя строить улучшение"
+func can_build_improvement(q: int, r: int, kind: String) -> bool:
+    if game_over or kind not in ["farm", "mine"]:
         return false
-    var near_city=false
+    var tile = get_tile(q, r)
+    if tile.is_empty() or str(tile.get("improvement", "")) != "" or str(tile.terrain) in ["water", "mountain"]:
+        return false
+    if str(tile.get("owner", "")) not in ["", "player"]:
+        return false
+    if kind == "farm" and str(tile.terrain) not in ["plains", "forest", "jungle", "marsh", "tundra"]:
+        return false
+    if kind == "mine" and str(tile.terrain) not in ["hills", "desert", "tundra"]:
+        return false
     for city in owned_cities():
-        if axial_distance(q,r,city.q,city.r)<=1: near_city=true
-    var cost=12
-    if not near_city or gold<cost:
-        message="Нужно иметь город рядом и 12 золота"
+        if axial_distance(q, r, city.q, city.r) <= 1:
+            return gold >= 12
+    return false
+
+func build_improvement(q: int, r: int, kind: String) -> bool:
+    if not can_build_improvement(q, r, kind):
+        message = "Нужно подходящее место рядом с твоим городом и 12 золота"
         return false
-    tile.improvement=kind
-    tile.owner="player"
-    gold-=cost
-    message="Построено: " + kind
+    var tile = get_tile(q, r)
+    tile.improvement = kind
+    tile.owner = "player"
+    gold -= 12
+    message = "Построено: " + ("Ферма" if kind == "farm" else "Рудник")
     _log(message)
     return true
 
@@ -491,6 +544,8 @@ func recruit(city_id: int, kind: String) -> bool:
     return true
 
 func diplomacy(owner: String, action: String) -> bool:
+    if game_over:
+        return false
     var faction=_faction(owner)
     if faction.is_empty() or owner=="player": return false
     match action:
@@ -533,10 +588,12 @@ func diplomacy(owner: String, action: String) -> bool:
     return true
 
 func end_turn() -> void:
-    if game_over: return
-    turn+=1
-    var owned=owned_cities()
-    var population=0
+    if game_over:
+        return
+    turn += 1
+    var owned = owned_cities()
+    var population = 0
+    var worked_tiles := {}
     for city in owned:
         population+=city.population
         var city_food := 2
@@ -575,11 +632,14 @@ func end_turn() -> void:
                 "monument": culture += 2
                 "university": science += 4
         for tile in tiles:
-            if axial_distance(city.q,city.r,tile.q,tile.r)<=2:
-                if tile.river: food+=1; gold+=1
-                if tile.wonder!="": gold+=1; science+=1; culture+=1
-                if tile.improvement=="farm": food+=1
-                elif tile.improvement=="mine": gold+=1
+            var tile_key = str(tile.q) + ":" + str(tile.r)
+            if axial_distance(city.q,city.r,tile.q,tile.r)<=2 and not worked_tiles.has(tile_key):
+                worked_tiles[tile_key] = true
+                if str(tile.get("owner", "")) in ["", "player"]:
+                    if tile.river: food+=1; gold+=1
+                    if tile.wonder!="": gold+=1; science+=1; culture+=1
+                    if tile.improvement=="farm": food+=1
+                    elif tile.improvement=="mine": gold+=1
         _advance_city_production(city)
     for rival_faction in factions:
         if rival_faction.id == "player": continue
@@ -600,6 +660,7 @@ func end_turn() -> void:
             unit.moves = 2 if unit.type == "scout" else 1
     _update_barbarians()
     _update_rivals()
+    _update_rival_military()
     _complete_research()
     _update_vision()
     _check_victory()
@@ -623,37 +684,44 @@ func _resolve_world_event() -> void:
     _log(message)
 
 func _complete_research() -> void:
-    var tech=current_tech()
-    if tech.is_empty() or science < tech.cost: return
-    science-=tech.cost
-    technologies.append(tech.id)
-    message="Открыта технология «" + tech.name + "»"
+    var tech = current_tech()
+    if tech.is_empty() or science < int(tech.cost):
+        return
+    science -= int(tech.cost)
+    technologies.append(str(tech.id))
+    message = "Открыта технология «" + str(tech.name) + "»"
     _log(message)
-    selected_tech=""
-    for next in TECHS:
-        if next.id not in technologies:
-            selected_tech=next.id
-            break
+    selected_tech = ""
+    var available = available_technologies()
+    if not available.is_empty():
+        selected_tech = str(available[0].id)
 
 func _update_barbarians() -> void:
     for barbarian in units.duplicate():
-        if barbarian.owner!="barbarian": continue
-        var closest={}
-        var best=999
+        if barbarian.owner != "barbarian":
+            continue
+        var closest = {}
+        var best = 999
         for player_unit in owned_units():
-            var dist=axial_distance(barbarian.q,barbarian.r,player_unit.q,player_unit.r)
-            if dist<best: best=dist; closest=player_unit
-        if not closest.is_empty() and best==1:
-            closest.hp-=1
-            if closest.hp<=0:
-                units.erase(closest)
-                message="Варвары уничтожили твой отряд"
+            var dist = axial_distance(barbarian.q, barbarian.r, player_unit.q, player_unit.r)
+            if dist < best:
+                best = dist
+                closest = player_unit
+        if not closest.is_empty() and best == 1:
+            var damage = 1 if not bool(closest.get("fortified", false)) else 0
+            if damage > 0:
+                closest.hp = maxi(0, int(closest.hp) - damage)
+                closest.fortified = false
+                if closest.hp <= 0:
+                    units.erase(closest)
+                    message = "Варвары уничтожили твой отряд"
+                    _log(message)
             continue
         if not closest.is_empty():
-            var step=_nearest_open_step(barbarian.q,barbarian.r,closest.q,closest.r)
+            var step = _nearest_open_step(barbarian.q, barbarian.r, closest.q, closest.r)
             if not step.is_empty():
-                barbarian.q=step.q
-                barbarian.r=step.r
+                barbarian.q = step.q
+                barbarian.r = step.r
 
 func _nearest_open_step(q: int, r: int, target_q: int, target_r: int) -> Dictionary:
     var best_step={}
@@ -728,6 +796,58 @@ func _update_rivals() -> void:
             message=faction.name + " объявил тебе войну!"
             _log(message)
 
+func _update_rival_military() -> void:
+    for faction in factions:
+        if faction.id == "player" or not bool(faction.get("war", false)):
+            continue
+        for enemy_unit in owned_units(str(faction.id)).duplicate():
+            if enemy_unit.type not in ["warrior", "archer", "spearman"]:
+                continue
+            var nearest_unit = {}
+            var nearest_unit_distance = 999
+            for player_unit in owned_units():
+                var unit_distance = axial_distance(enemy_unit.q, enemy_unit.r, player_unit.q, player_unit.r)
+                if unit_distance < nearest_unit_distance:
+                    nearest_unit_distance = unit_distance
+                    nearest_unit = player_unit
+            if not nearest_unit.is_empty() and nearest_unit_distance <= 1:
+                _attack(enemy_unit, nearest_unit)
+                continue
+
+            var nearest_city = {}
+            var nearest_city_distance = 999
+            for player_city in owned_cities():
+                var city_distance = axial_distance(enemy_unit.q, enemy_unit.r, player_city.q, player_city.r)
+                if city_distance < nearest_city_distance:
+                    nearest_city_distance = city_distance
+                    nearest_city = player_city
+            if not nearest_city.is_empty() and nearest_city_distance <= 1:
+                nearest_city.defense = maxi(0, int(nearest_city.defense) - 1)
+                enemy_unit.moves = 0
+                message = str(faction.name) + " осаждает город " + str(nearest_city.name)
+                if nearest_city.defense <= 0:
+                    nearest_city.owner = str(faction.id)
+                    var captured_tile = get_tile(int(nearest_city.q), int(nearest_city.r))
+                    if not captured_tile.is_empty():
+                        captured_tile.owner = str(faction.id)
+                    message = str(faction.name) + " захватил город " + str(nearest_city.name)
+                _log(message)
+                continue
+
+            var target := {}
+            var target_distance := 999
+            if not nearest_unit.is_empty() and nearest_unit_distance < target_distance:
+                target = nearest_unit
+                target_distance = nearest_unit_distance
+            if not nearest_city.is_empty() and nearest_city_distance < target_distance:
+                target = nearest_city
+                target_distance = nearest_city_distance
+            if not target.is_empty():
+                var step = _nearest_open_step(enemy_unit.q, enemy_unit.r, int(target.q), int(target.r))
+                if not step.is_empty():
+                    enemy_unit.q = step.q
+                    enemy_unit.r = step.r
+
 func _choose_rival_city_site(owner: String, from_q: int, from_r: int) -> Dictionary:
     var best := {}
     var best_score := -999
@@ -797,7 +917,7 @@ func score() -> int:
 
 func to_dict() -> Dictionary:
     return {
-        "version":1,"radius":radius,"difficulty":difficulty,"seed":seed,"turn":turn,
+        "version":2,"radius":radius,"difficulty":difficulty,"seed":seed,"turn":turn,
         "gold":gold,"food":food,"science":science,"culture":culture,"tiles":tiles,
         "cities":cities,"units":units,"factions":factions,"technologies":technologies,
         "selected_tech":selected_tech,"discovered_wonders":discovered_wonders,
@@ -806,40 +926,135 @@ func to_dict() -> Dictionary:
     }
 
 func restore(data: Dictionary) -> bool:
-    if int(data.get("version",0))!=1 or not data.has("tiles") or not data.has("cities"): return false
-    radius=int(data.get("radius",5))
-    difficulty=int(data.get("difficulty",1))
-    seed=int(data.get("seed",2026))
-    turn=int(data.get("turn",1))
-    gold=int(data.get("gold",55))
-    food=int(data.get("food",0))
-    science=int(data.get("science",0))
-    culture=int(data.get("culture",0))
-    tiles=data.get("tiles",[])
-    cities=data.get("cities",[])
-    units=data.get("units",[])
-    factions=data.get("factions",[])
-    technologies=data.get("technologies",[])
-    selected_tech=str(data.get("selected_tech","agriculture"))
-    discovered_wonders=data.get("discovered_wonders",[])
-    events=data.get("events",[])
-    world_event=data.get("world_event",{})
-    victory=str(data.get("victory",""))
-    game_over=bool(data.get("game_over",false))
-    message=str(data.get("message","Кампания загружена"))
-    next_unit_id=int(data.get("next_unit_id",1))
-    next_city_id=int(data.get("next_city_id",1))
-    rng.seed=seed
+    var version = int(data.get("version", 0))
+    if version not in [1, 2]:
+        return false
+    var raw_tiles = data.get("tiles", [])
+    var raw_cities = data.get("cities", [])
+    var raw_units = data.get("units", [])
+    var raw_factions = data.get("factions", [])
+    var raw_technologies = data.get("technologies", [])
+    if typeof(raw_tiles) != TYPE_ARRAY or typeof(raw_cities) != TYPE_ARRAY:
+        return false
+    if typeof(raw_units) != TYPE_ARRAY or typeof(raw_factions) != TYPE_ARRAY or typeof(raw_technologies) != TYPE_ARRAY:
+        return false
+    if raw_tiles.is_empty() or raw_factions.is_empty():
+        return false
+    for tile in raw_tiles:
+        if typeof(tile) != TYPE_DICTIONARY or not tile.has("q") or not tile.has("r") or not tile.has("terrain"):
+            return false
+    for city in raw_cities:
+        if typeof(city) != TYPE_DICTIONARY or not city.has("id") or not city.has("owner") or not city.has("q") or not city.has("r"):
+            return false
+    for unit in raw_units:
+        if typeof(unit) != TYPE_DICTIONARY or not unit.has("id") or not unit.has("owner") or not unit.has("type"):
+            return false
+
+    var allowed_owners = ["player", "westmark", "sylvanor", "barbarian"]
+    var allowed_factions = ["player", "westmark", "sylvanor"]
+    radius = clampi(int(data.get("radius", 5)), 3, 6)
+    difficulty = clampi(int(data.get("difficulty", 1)), 0, 2)
+    seed = int(data.get("seed", 2026))
+    turn = maxi(1, int(data.get("turn", 1)))
+    gold = maxi(0, int(data.get("gold", 55)))
+    food = maxi(0, int(data.get("food", 0)))
+    science = maxi(0, int(data.get("science", 0)))
+    culture = maxi(0, int(data.get("culture", 0)))
+    tiles = raw_tiles.duplicate(true)
+    cities = raw_cities.filter(func(city): return str(city.get("owner", "")) in allowed_factions)
+    units = raw_units.filter(func(unit): return str(unit.get("owner", "")) in allowed_owners)
+    factions = raw_factions.filter(func(faction): return str(faction.get("id", "")) in allowed_factions)
+    technologies = raw_technologies.filter(func(tech_id): return typeof(tech_id) == TYPE_STRING and tech_id in TECHS.map(func(tech): return str(tech.id)))
+    if factions.size() != 3:
+        return false
+    for tile in tiles:
+        if str(tile.get("owner", "")) not in allowed_owners:
+            tile.owner = ""
+    for unit in units:
+        unit.hp = maxi(1, int(unit.get("hp", 1)))
+        unit.moves = clampi(int(unit.get("moves", 0)), 0, 2)
+        unit.fortified = bool(unit.get("fortified", false))
+    discovered_wonders = data.get("discovered_wonders", [])
+    if typeof(discovered_wonders) != TYPE_ARRAY:
+        discovered_wonders = []
+    events = data.get("events", [])
+    if typeof(events) != TYPE_ARRAY:
+        events = []
+    events = events.slice(0, 80)
+    world_event = data.get("world_event", {})
+    if typeof(world_event) != TYPE_DICTIONARY:
+        world_event = {}
+    victory = str(data.get("victory", ""))
+    game_over = bool(data.get("game_over", false)) and victory != ""
+    message = str(data.get("message", "Кампания загружена"))
+    var max_unit_id = 0
+    for unit in units:
+        max_unit_id = maxi(max_unit_id, int(unit.id))
+    var max_city_id = 0
+    for city in cities:
+        max_city_id = maxi(max_city_id, int(city.id))
+        city.population = clampi(int(city.get("population", 1)), 1, 99)
+        city.defense = clampi(int(city.get("defense", 3)), 0, 5)
+        city.progress = maxi(0, int(city.get("progress", 0)))
+        if typeof(city.get("buildings", [])) != TYPE_ARRAY:
+            city.buildings = []
+    next_unit_id = maxi(int(data.get("next_unit_id", 1)), max_unit_id + 1)
+    next_city_id = maxi(int(data.get("next_city_id", 1)), max_city_id + 1)
+    var known_research = false
+    for tech in TECHS:
+        if str(tech.id) == str(data.get("selected_tech", "")) and is_tech_available(str(tech.id)):
+            selected_tech = str(tech.id)
+            known_research = true
+            break
+    if not known_research:
+        var available = available_technologies()
+        selected_tech = str(available[0].id) if not available.is_empty() else ""
+    rng.seed = seed
+    _update_vision()
     return true
 
-func save_campaign() -> void:
-    var file=FileAccess.open("user://empire-rise-campaign.json",FileAccess.WRITE)
-    if file: file.store_string(JSON.stringify(to_dict()))
+func save_campaign() -> bool:
+    var target_path = "user://empire-rise-campaign.json"
+    var temp_path = target_path + ".tmp"
+    var backup_path = target_path + ".bak"
+    var file = FileAccess.open(temp_path, FileAccess.WRITE)
+    if file == null:
+        message = "Не удалось открыть файл сохранения"
+        return false
+    file.store_string(JSON.stringify(to_dict()))
+    file.flush()
+    file.close()
+    var target_absolute = ProjectSettings.globalize_path(target_path)
+    var temp_absolute = ProjectSettings.globalize_path(temp_path)
+    var backup_absolute = ProjectSettings.globalize_path(backup_path)
+    var had_previous = FileAccess.file_exists(target_path)
+    if had_previous:
+        if FileAccess.file_exists(backup_path):
+            DirAccess.remove_absolute(backup_absolute)
+        var backup_error = DirAccess.rename_absolute(target_absolute, backup_absolute)
+        if backup_error != OK:
+            DirAccess.remove_absolute(temp_absolute)
+            message = "Не удалось создать резервную копию сохранения"
+            return false
+    var rename_error = DirAccess.rename_absolute(temp_absolute, target_absolute)
+    if rename_error != OK:
+        if had_previous:
+            DirAccess.rename_absolute(backup_absolute, target_absolute)
+        message = "Не удалось завершить сохранение"
+        return false
+    if FileAccess.file_exists(backup_path):
+        DirAccess.remove_absolute(backup_absolute)
+    return true
 
 func load_campaign() -> bool:
-    if not FileAccess.file_exists("user://empire-rise-campaign.json"): return false
-    var file=FileAccess.open("user://empire-rise-campaign.json",FileAccess.READ)
-    if file==null: return false
-    var data=JSON.parse_string(file.get_as_text())
-    if typeof(data)!=TYPE_DICTIONARY: return false
-    return restore(data)
+    var paths = ["user://empire-rise-campaign.json", "user://empire-rise-campaign.json.bak"]
+    for path in paths:
+        if not FileAccess.file_exists(path):
+            continue
+        var file = FileAccess.open(path, FileAccess.READ)
+        if file == null:
+            continue
+        var parsed = JSON.parse_string(file.get_as_text())
+        if typeof(parsed) == TYPE_DICTIONARY and restore(parsed):
+            return true
+    return false
