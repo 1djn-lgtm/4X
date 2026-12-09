@@ -71,6 +71,21 @@ func _run_tests() -> void:
     focus_game.end_turn()
     _check(focus_game.science - before_science >= 6, "science city focus improves science yield")
 
+    var production_game = StateScript.new()
+    production_game.new_campaign(5,1,334)
+    var production_city_id = production_game._new_city("player","Workshop",0,0,true)
+    var production_city = production_game.cities.back()
+    _check(production_game.set_city_production(production_city_id,"monument"), "city accepts monument production")
+    production_city.progress = 40
+    production_game.end_turn()
+    _check("monument" in production_city.get("buildings",[]), "city completes a monument through production")
+    production_game.technologies.append("bronze")
+    var units_before_queue = production_game.owned_units().size()
+    _check(production_game.set_city_production(production_city_id,"warrior"), "city accepts warrior training")
+    production_city.progress = 31
+    production_game.end_turn()
+    _check(production_game.owned_units().size() == units_before_queue + 1, "production queue creates a warrior unit")
+
     var rival_game = StateScript.new()
     rival_game.new_campaign(5,1,444)
     var rival_settler = rival_game.owned_units("westmark").filter(func(unit): return unit.type == "settler")
