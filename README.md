@@ -2,7 +2,7 @@
 
 An original, offline-first, turn-based civilization strategy game for Android phones. The interface is drawn natively with Android Canvas; the project does not embed an HTML game or WebView.
 
-## Version 0.4.0
+## Version 0.5.0
 
 - Main menu, campaign setup, pause, chronicle, settings and a technology-tree screen.
 - Three map sizes: 37, 61 and 91 hexes; nine terrain types and strategic resources.
@@ -11,6 +11,7 @@ An original, offline-first, turn-based civilization strategy game for Android ph
 - Trade routes, non-aggression pacts, alliances, diplomatic gifts, declarations of war and peace offers.
 - City ownership, defensive strength and capture by siege.
 - Fifteen research milestones with economy bonuses.
+- Three victory paths: capture two rival capitals, unlock Astronomy and control four cities, or reach 220 culture with three cities; progress is visible during play.
 - Auto-save of map, units, cities, rival economies, relations, treaties and research.
 - Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
 - Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
@@ -54,13 +55,13 @@ See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](do
 - Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
 - Minimum Android: 6.0 (API 23)
 - Compile / target SDK: 35
-- Version: `0.4.0` (versionCode 4)
+- Version: `0.5.0` (versionCode 5)
 - Permissions requested: none
 
 The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.
 
 
-## iPhone / Web version 0.4.0
+## iPhone / Web version 0.5.0
 
 A separate Progressive Web App is available in `web/`. It uses the same strategic design language and provides a responsive, touch-first client for Safari on iPhone, iPad and desktop browsers.
 
