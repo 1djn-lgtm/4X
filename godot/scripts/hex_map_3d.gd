@@ -7,6 +7,7 @@ var quality := "medium"
 var view_mode := "2.5D"
 var selected := Vector2i.ZERO
 var hex_spacing := 1.15
+var material_cache: Dictionary = {}
 
 const TERRAIN_COLORS := {
     "plains": Color("#789a60"),
@@ -23,7 +24,6 @@ const FACTION_COLORS := {
     "player": Color("#d9b36b"),
     "westmark": Color("#72b8c2"),
     "sylvanor": Color("#88b77d"),
-    "karajar": Color("#c87961"),
     "barbarian": Color("#c6534d")
 }
 
@@ -93,9 +93,13 @@ func rebuild(state_ref = null, selected_hex: Vector2i = Vector2i.ZERO) -> void:
     for tile in state.tiles:
         _build_tile(tile)
     for city in state.cities:
-        _build_city(city)
+        var city_tile = state.get_tile(int(city.q), int(city.r))
+        if not city_tile.is_empty() and bool(city_tile.get("discovered", false)):
+            _build_city(city, bool(city_tile.get("visible", false)))
     for unit in state.units:
-        _build_unit(unit)
+        var unit_tile = state.get_tile(int(unit.q), int(unit.r))
+        if not unit_tile.is_empty() and bool(unit_tile.get("visible", false)):
+            _build_unit(unit)
 
 func _build_tile(tile: Dictionary) -> void:
     var q = int(tile.q)
@@ -202,15 +206,22 @@ func _build_hill(pos: Vector3) -> void:
     add_child(hill)
 
 func _build_river_marker(pos: Vector3) -> void:
-    var ribbon = MeshInstance3D.new()
-    ribbon.add_to_group("map_generated")
-    var box = BoxMesh.new()
-    box.size = Vector3(0.10, 0.025, 1.45)
-    ribbon.mesh = box
-    ribbon.material_override = _material(Color("#83c9ce"))
-    ribbon.position = pos + Vector3(0.12, 0.035, 0.0)
-    ribbon.rotation_degrees.y = 25.0
-    add_child(ribbon)
+    var river_color = _material(Color("#83c9ce"))
+    var segments = [
+        {"offset":Vector3(-0.20,0.035,-0.34),"angle":-28.0},
+        {"offset":Vector3(0.10,0.036,0.00),"angle":22.0},
+        {"offset":Vector3(-0.12,0.037,0.34),"angle":-24.0}
+    ]
+    for segment in segments:
+        var ribbon = MeshInstance3D.new()
+        ribbon.add_to_group("map_generated")
+        var box = BoxMesh.new()
+        box.size = Vector3(0.11, 0.028, 0.62)
+        ribbon.mesh = box
+        ribbon.material_override = river_color
+        ribbon.position = pos + segment.offset
+        ribbon.rotation_degrees.y = float(segment.angle)
+        add_child(ribbon)
 
 func _build_wonder(pos: Vector3) -> void:
     var plinth = MeshInstance3D.new()
@@ -240,42 +251,63 @@ func _build_resource(pos: Vector3, resource: String) -> void:
     sphere.radius = 0.14
     sphere.height = 0.28
     marker.mesh = sphere
-    marker.material_override = _material(Color("#f3dfa9"))
+    var colors = {
+        "wheat":Color("#e4c66d"),"iron":Color("#9aa7ad"),"horses":Color("#a87953"),
+        "gems":Color("#69c4bd"),"fish":Color("#8bc7df")
+    }
+    marker.material_override = _material(colors.get(resource, Color("#f3dfa9")))
     marker.position = pos + Vector3(0.48, 0.25, 0.38)
     add_child(marker)
 
 func _build_improvement(pos: Vector3, kind: String) -> void:
-    var marker = MeshInstance3D.new()
-    marker.add_to_group("map_generated")
-    var box = BoxMesh.new()
-    box.size = Vector3(0.38, 0.08, 0.38)
-    marker.mesh = box
-    marker.material_override = _material(Color("#d8b26b") if kind == "farm" else Color("#89959a"))
-    marker.position = pos + Vector3(-0.45, 0.05, 0.38)
-    add_child(marker)
+    if kind == "farm":
+        for row in range(3):
+            var furrow = MeshInstance3D.new()
+            furrow.add_to_group("map_generated")
+            var strip = BoxMesh.new()
+            strip.size = Vector3(0.46, 0.035, 0.075)
+            furrow.mesh = strip
+            furrow.material_override = _material(Color("#d8b26b"))
+            furrow.position = pos + Vector3(-0.42, 0.055, 0.22 + row * 0.13)
+            add_child(furrow)
+    else:
+        for index in range(3):
+            var rock = MeshInstance3D.new()
+            rock.add_to_group("map_generated")
+            var stone = SphereMesh.new()
+            stone.radius = 0.13
+            stone.height = 0.18
+            rock.mesh = stone
+            rock.material_override = _material(Color("#89959a"))
+            rock.position = pos + Vector3(-0.44 + index * 0.15, 0.12 + (index % 2) * 0.05, 0.32)
+            add_child(rock)
 
-func _build_city(city: Dictionary) -> void:
+func _build_city(city: Dictionary, currently_visible: bool = true) -> void:
     var pos = world_position(int(city.q), int(city.r))
-    var tint = FACTION_COLORS.get(str(city.owner), Color("#d9b36b"))
+    var tint: Color = FACTION_COLORS.get(str(city.owner), Color("#d9b36b"))
+    if not currently_visible:
+        tint = tint.darkened(0.58)
     var base = MeshInstance3D.new()
     base.add_to_group("map_generated")
     var base_mesh = CylinderMesh.new()
-    base_mesh.top_radius = 0.47
-    base_mesh.bottom_radius = 0.53
-    base_mesh.height = 0.19
+    base_mesh.top_radius = 0.52
+    base_mesh.bottom_radius = 0.59
+    base_mesh.height = 0.20
     base_mesh.radial_segments = 8
     base.mesh = base_mesh
     base.material_override = _material(tint)
     base.position = pos + Vector3(0, 0.17, 0)
     add_child(base)
+
     var keep = MeshInstance3D.new()
     keep.add_to_group("map_generated")
     var building = BoxMesh.new()
-    building.size = Vector3(0.48, 0.75, 0.42)
+    building.size = Vector3(0.48, 0.78, 0.42)
     keep.mesh = building
-    keep.material_override = _material(Color("#e5d4ad"))
+    keep.material_override = _material(Color("#e5d4ad") if currently_visible else Color("#8d9189"))
     keep.position = pos + Vector3(0, 0.62, 0)
     add_child(keep)
+
     var roof = MeshInstance3D.new()
     roof.add_to_group("map_generated")
     var cone = CylinderMesh.new()
@@ -288,25 +320,122 @@ func _build_city(city: Dictionary) -> void:
     roof.position = pos + Vector3(0, 1.16, 0)
     add_child(roof)
 
+    for index in range(2):
+        var house = MeshInstance3D.new()
+        house.add_to_group("map_generated")
+        var house_mesh = BoxMesh.new()
+        house_mesh.size = Vector3(0.28, 0.31, 0.27)
+        house.mesh = house_mesh
+        house.material_override = _material(Color("#d8c59d") if currently_visible else Color("#85877e"))
+        house.position = pos + Vector3(-0.42 + index * 0.82, 0.32, 0.38)
+        add_child(house)
+        var house_roof = MeshInstance3D.new()
+        house_roof.add_to_group("map_generated")
+        var roof_mesh = PrismMesh.new()
+        roof_mesh.size = Vector3(0.36, 0.24, 0.32)
+        house_roof.mesh = roof_mesh
+        house_roof.material_override = _material(Color("#875b42"))
+        house_roof.position = house.position + Vector3(0, 0.25, 0)
+        add_child(house_roof)
+
+    if bool(city.get("capital", false)) and quality != "low":
+        var crown = MeshInstance3D.new()
+        crown.add_to_group("map_generated")
+        var crown_mesh = PrismMesh.new()
+        crown_mesh.size = Vector3(0.30, 0.34, 0.30)
+        crown.mesh = crown_mesh
+        crown.material_override = _material(Color("#f2d18a"))
+        crown.position = pos + Vector3(0, 1.48, -0.04)
+        add_child(crown)
+
+    if "walls" in city.get("buildings", []):
+        var walls = MeshInstance3D.new()
+        walls.add_to_group("map_generated")
+        var wall_mesh = TorusMesh.new()
+        wall_mesh.inner_radius = 0.57
+        wall_mesh.outer_radius = 0.64
+        walls.mesh = wall_mesh
+        walls.material_override = _material(Color("#b8c1bf"))
+        walls.position = pos + Vector3(0, 0.08, 0)
+        add_child(walls)
+
 func _build_unit(unit: Dictionary) -> void:
     var pos = world_position(int(unit.q), int(unit.r))
-    var marker = MeshInstance3D.new()
-    marker.add_to_group("map_generated")
-    var sphere = SphereMesh.new()
-    sphere.radius = 0.27 if unit.type != "settler" else 0.23
-    sphere.height = sphere.radius * 2.0
-    marker.mesh = sphere
-    marker.material_override = _material(FACTION_COLORS.get(str(unit.owner), Color("#c6534d")))
-    marker.position = pos + Vector3(0.48, 0.42, -0.42)
-    add_child(marker)
+    var owner_color: Color = FACTION_COLORS.get(str(unit.owner), Color("#c6534d"))
+    var unit_pos = pos + Vector3(0.48, 0.35, -0.42)
+    var body = MeshInstance3D.new()
+    body.add_to_group("map_generated")
+    if unit.type == "settler":
+        var pack = BoxMesh.new()
+        pack.size = Vector3(0.30, 0.48, 0.25)
+        body.mesh = pack
+    elif unit.type == "scout":
+        var scout_mesh = CapsuleMesh.new()
+        scout_mesh.radius = 0.16
+        scout_mesh.height = 0.55
+        body.mesh = scout_mesh
+    else:
+        var soldier = CylinderMesh.new()
+        soldier.top_radius = 0.17
+        soldier.bottom_radius = 0.22
+        soldier.height = 0.55
+        soldier.radial_segments = 6
+        body.mesh = soldier
+    body.material_override = _material(owner_color)
+    body.position = unit_pos + Vector3(0, 0.25, 0)
+    add_child(body)
+
+    var head = MeshInstance3D.new()
+    head.add_to_group("map_generated")
+    var head_mesh = SphereMesh.new()
+    head_mesh.radius = 0.13
+    head_mesh.height = 0.26
+    head.mesh = head_mesh
+    head.material_override = _material(Color("#e4cfaa"))
+    head.position = unit_pos + Vector3(0, 0.62, 0)
+    add_child(head)
+
+    if unit.type in ["warrior", "spearman", "archer"]:
+        var weapon = MeshInstance3D.new()
+        weapon.add_to_group("map_generated")
+        var shaft = CylinderMesh.new()
+        shaft.top_radius = 0.025
+        shaft.bottom_radius = 0.035
+        shaft.height = 0.78
+        shaft.radial_segments = 5
+        weapon.mesh = shaft
+        weapon.material_override = _material(Color("#9a7951"))
+        weapon.position = unit_pos + Vector3(0.23, 0.37, 0)
+        weapon.rotation_degrees.z = -18.0
+        add_child(weapon)
+        if unit.type == "spearman":
+            var spear_tip = MeshInstance3D.new()
+            spear_tip.add_to_group("map_generated")
+            var tip_mesh = CylinderMesh.new()
+            tip_mesh.top_radius = 0.0
+            tip_mesh.bottom_radius = 0.10
+            tip_mesh.height = 0.20
+            spear_tip.mesh = tip_mesh
+            spear_tip.material_override = _material(Color("#d4d7ce"))
+            spear_tip.position = unit_pos + Vector3(0.23, 0.82, 0)
+            add_child(spear_tip)
+
     var banner = MeshInstance3D.new()
     banner.add_to_group("map_generated")
-    var flag = BoxMesh.new()
-    flag.size = Vector3(0.045, 0.52, 0.035)
-    banner.mesh = flag
+    var pole = BoxMesh.new()
+    pole.size = Vector3(0.04, 0.50, 0.035)
+    banner.mesh = pole
     banner.material_override = _material(Color("#f0e2c2"))
-    banner.position = pos + Vector3(0.48, 0.78, -0.42)
+    banner.position = unit_pos + Vector3(-0.25, 0.48, 0)
     add_child(banner)
+    var flag = MeshInstance3D.new()
+    flag.add_to_group("map_generated")
+    var flag_mesh = BoxMesh.new()
+    flag_mesh.size = Vector3(0.24, 0.15, 0.035)
+    flag.mesh = flag_mesh
+    flag.material_override = _material(owner_color)
+    flag.position = unit_pos + Vector3(-0.12, 0.60, 0)
+    add_child(flag)
 
 func _build_selection_ring(pos: Vector3) -> void:
     var ring = MeshInstance3D.new()
@@ -320,10 +449,14 @@ func _build_selection_ring(pos: Vector3) -> void:
     add_child(ring)
 
 func _material(color: Color) -> StandardMaterial3D:
+    var key = color.to_html(true)
+    if material_cache.has(key):
+        return material_cache[key]
     var material = StandardMaterial3D.new()
     material.albedo_color = color
     material.roughness = 0.82
     material.metallic = 0.0
+    material_cache[key] = material
     return material
 
 func screen_to_axial(screen_point: Vector2, camera_size: Vector2) -> Vector2i:
