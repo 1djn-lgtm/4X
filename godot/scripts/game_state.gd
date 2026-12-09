@@ -904,7 +904,7 @@ func _choose_rival_city_site(owner: String, from_q: int, from_r: int) -> Diction
             best = tile
     return best
 
-func _update_vision() -> void:
+func _update_vision(grant_discovery_rewards: bool = true) -> void:
     for tile in tiles: tile.visible=false
     var sources=[]
     for unit in owned_units(): sources.append({"q":unit.q,"r":unit.r})
@@ -917,10 +917,11 @@ func _update_vision() -> void:
                 var wonder_key=str(tile.q)+":"+str(tile.r)
                 if tile.wonder!="" and wonder_key not in discovered_wonders:
                     discovered_wonders.append(wonder_key)
-                    gold+=5
-                    culture+=8
-                    message="Обнаружено чудо природы: " + tile.wonder + " · +5 золота · +8 культуры"
-                    _log(message)
+                    if grant_discovery_rewards:
+                        gold += 5
+                        culture += 8
+                        message = "Обнаружено чудо природы: " + tile.wonder + " · +5 золота · +8 культуры"
+                        _log(message)
 
 func _check_victory() -> void:
     if game_over: return
@@ -1042,7 +1043,8 @@ func restore(data: Dictionary) -> bool:
         var available = available_technologies()
         selected_tech = str(available[0].id) if not available.is_empty() else ""
     rng.seed = seed
-    _update_vision()
+    # Rebuild visibility without paying discovery rewards again during load.
+    _update_vision(false)
     return true
 
 func save_campaign() -> bool:
