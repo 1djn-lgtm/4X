@@ -168,3 +168,45 @@ run("era advances as research milestones accumulate", function () {
   game.researched = ["agriculture","pottery","writing","bronze","wheel","currency","mathematics","engineering"];
   assert.equal(Core.currentEra(game), "Средневековье");
 });
+
+
+run("domination victory requires two rival capitals", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 777 });
+  const rivals = game.factions.filter(faction => faction.id !== "player");
+  const firstCapital = game.cities.find(city => city.id === rivals[0].capitalId);
+  const secondCapital = game.cities.find(city => city.id === rivals[1].capitalId);
+  firstCapital.owner = "player";
+  Core.checkVictory(game);
+  assert.equal(game.gameOver, false);
+  secondCapital.owner = "player";
+  Core.checkVictory(game);
+  assert.equal(game.victory, "domination");
+  assert.equal(game.gameOver, true);
+});
+
+run("science victory requires astronomy and four controlled cities", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 778 });
+  const capital = Core.ownedCities(game, "player")[0];
+  for (let i = 0; i < 3; i++) {
+    game.cities.push(Object.assign({}, capital, { id: 900 + i, q: i + 2, r: 2, name: "Научный город " + i }));
+  }
+  Core.checkVictory(game);
+  assert.equal(game.gameOver, false);
+  game.researched.push("astronomy");
+  Core.checkVictory(game);
+  assert.equal(game.victory, "science");
+  assert.equal(game.gameOver, true);
+});
+
+run("culture victory requires 220 culture and three controlled cities", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 779 });
+  const capital = Core.ownedCities(game, "player")[0];
+  game.cities.push(Object.assign({}, capital, { id: 910, q: 2, r: 1, name: "Культурный город" }));
+  game.culture = 220;
+  Core.checkVictory(game);
+  assert.equal(game.gameOver, false);
+  game.cities.push(Object.assign({}, capital, { id: 911, q: 3, r: 0, name: "Город мастеров" }));
+  Core.checkVictory(game);
+  assert.equal(game.victory, "culture");
+  assert.equal(game.gameOver, true);
+});
