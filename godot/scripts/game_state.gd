@@ -473,23 +473,28 @@ func can_siege(unit_id: int) -> bool:
     return false
 
 func siege_city(unit_id: int) -> bool:
-    if not can_siege(unit_id): return false
-    var unit=unit_by_id(unit_id)
+    if game_over or not can_siege(unit_id):
+        return false
+    var unit = unit_by_id(unit_id)
     for city in cities:
-        if city.owner!="player" and _faction(city.owner).get("war",false) and axial_distance(unit.q,unit.r,city.q,city.r)==1:
-            city.defense-=1
-            unit.moves=0
-            if city.defense<=0:
-                var former=_faction(city.owner)
-                city.owner="player"
-                city.defense=3
-                var tile=get_tile(city.q,city.r)
-                if not tile.is_empty(): tile.owner="player"
-                message="Город " + city.name + " захвачен!"
+        if city.owner != "player" and _faction(str(city.owner)).get("war", false) and axial_distance(unit.q, unit.r, city.q, city.r) == 1:
+            city.defense = maxi(0, int(city.defense) - 1)
+            unit.moves = 0
+            if city.defense <= 0:
+                var former = _faction(str(city.owner))
+                city.owner = "player"
+                city.defense = 3
+                var tile = get_tile(int(city.q), int(city.r))
+                if not tile.is_empty():
+                    tile.owner = "player"
+                message = "Город " + str(city.name) + " захвачен!"
+                if not former.is_empty():
+                    former.relation = -100
                 _log(message)
-                if not former.is_empty(): former.relation=-100
+                _update_vision()
             else:
-                message="Осада " + city.name + ": оборона " + str(city.defense) + "/3"
+                message = "Осада " + str(city.name) + ": оборона " + str(city.defense) + "/3"
+                _log(message)
             _check_victory()
             return true
     return false
@@ -524,21 +529,26 @@ func build_improvement(q: int, r: int, kind: String) -> bool:
     return true
 
 func recruit(city_id: int, kind: String) -> bool:
-    var city={}
+    if game_over or kind not in ["warrior", "scout", "archer", "spearman", "settler"]:
+        return false
+    var city = {}
     for candidate in cities:
-        if candidate.id==city_id and candidate.owner=="player": city=candidate
-    if city.is_empty(): return false
-    var cost=25 if kind=="warrior" else 45
-    if gold<cost:
-        message="Не хватает золота: " + str(cost)
+        if candidate.id == city_id and candidate.owner == "player":
+            city = candidate
+            break
+    if city.is_empty():
         return false
-    var spawn=_first_free_neighbour(city.q,city.r)
+    var cost = {"warrior":25,"scout":30,"archer":40,"spearman":42,"settler":60}.get(kind, 0)
+    if gold < cost:
+        message = "Не хватает золота: " + str(cost)
+        return false
+    var spawn = _first_free_neighbour(city.q, city.r)
     if spawn.is_empty():
-        message="Нет свободной клетки рядом с городом"
+        message = "Нет свободной клетки рядом с городом"
         return false
-    gold-=cost
-    units.append(_new_unit(kind,"player",spawn.q,spawn.r,2))
-    message="Новый отряд готов к походу"
+    gold -= cost
+    units.append(_new_unit(kind, "player", spawn.q, spawn.r, 2))
+    message = "Новый отряд готов к походу"
     _update_vision()
     _log(message)
     return true
@@ -758,9 +768,12 @@ func _update_rivals() -> void:
         for settler in rival_settlers:
             var site = _choose_rival_city_site(faction.id, settler.q, settler.r)
             if not site.is_empty():
-                if axial_distance(settler.q, settler.r, site.q, site.r) <= 1:
+                var nearest_city_distance = 999
+                for existing_city in cities:
+                    nearest_city_distance = mini(nearest_city_distance, axial_distance(settler.q, settler.r, existing_city.q, existing_city.r))
+                if axial_distance(settler.q, settler.r, site.q, site.r) <= 1 and nearest_city_distance >= 2 and _can_found_for_owner(str(faction.id), int(settler.q), int(settler.r)):
                     var city_name = faction.name + " " + str(rival_cities.size() + 1)
-                    _new_city(faction.id, city_name, settler.q, settler.r)
+                    _new_city(str(faction.id), city_name, int(settler.q), int(settler.r))
                     units.erase(settler)
                     rival_cities.append(cities.back())
                     faction.gold += 8
@@ -848,12 +861,24 @@ func _update_rival_military() -> void:
                     enemy_unit.q = step.q
                     enemy_unit.r = step.r
 
+func _can_found_for_owner(owner: String, q: int, r: int) -> bool:
+    var tile = get_tile(q, r)
+    if tile.is_empty() or str(tile.terrain) in ["water", "mountain"] or not city_at(q, r).is_empty():
+        return false
+    if str(tile.get("owner", "")) not in ["", owner]:
+        return false
+    for city in cities:
+        if axial_distance(q, r, int(city.q), int(city.r)) < 2:
+            return false
+    return true
+
 func _choose_rival_city_site(owner: String, from_q: int, from_r: int) -> Dictionary:
     var best := {}
     var best_score := -999
     for tile in tiles:
-        if tile.terrain in ["water","mountain"] or tile.owner == "player" or not city_at(tile.q,tile.r).is_empty():
-            continue
+        if tile.terrain in ["water","mountain"] or not _can_found_for_owner(owner, int(tile.q), int(tile.r)):
+            if tile.q != from_q or tile.r != from_r:
+                continue
         if not unit_at(tile.q,tile.r).is_empty() and (tile.q != from_q or tile.r != from_r):
             continue
         var nearest = 999
