@@ -1029,6 +1029,14 @@ func to_dict() -> Dictionary:
         "message":message,"next_unit_id":next_unit_id,"next_city_id":next_city_id
     }
 
+func _is_integer_value(value: Variant) -> bool:
+    if typeof(value) == TYPE_INT:
+        return true
+    if typeof(value) == TYPE_FLOAT:
+        var numeric := float(value)
+        return absf(numeric) < 2147483648.0 and numeric == floorf(numeric)
+    return false
+
 func restore(data: Dictionary) -> bool:
     var version = int(data.get("version", 0))
     if version not in [1, 2]:
@@ -1085,7 +1093,7 @@ func restore(data: Dictionary) -> bool:
     var valid_tech_ids := TECHS.map(func(tech): return str(tech.id))
     var seen_tiles := {}
     for tile_data in raw_tiles:
-        if typeof(tile_data.get("q")) != TYPE_INT or typeof(tile_data.get("r")) != TYPE_INT:
+        if not _is_integer_value(tile_data.get("q")) or not _is_integer_value(tile_data.get("r")):
             return false
         var tile_q := int(tile_data.q)
         var tile_r := int(tile_data.r)
@@ -1108,7 +1116,7 @@ func restore(data: Dictionary) -> bool:
 
     var seen_city_ids := {}
     for city_data in raw_cities:
-        if typeof(city_data.get("id")) != TYPE_INT or typeof(city_data.get("q")) != TYPE_INT or typeof(city_data.get("r")) != TYPE_INT:
+        if not _is_integer_value(city_data.get("id")) or not _is_integer_value(city_data.get("q")) or not _is_integer_value(city_data.get("r")):
             return false
         var city_id := int(city_data.id)
         var city_key := str(int(city_data.q)) + ":" + str(int(city_data.r))
@@ -1127,7 +1135,7 @@ func restore(data: Dictionary) -> bool:
 
     var seen_unit_ids := {}
     for unit_data in raw_units:
-        if typeof(unit_data.get("id")) != TYPE_INT or typeof(unit_data.get("q")) != TYPE_INT or typeof(unit_data.get("r")) != TYPE_INT:
+        if not _is_integer_value(unit_data.get("id")) or not _is_integer_value(unit_data.get("q")) or not _is_integer_value(unit_data.get("r")):
             return false
         var unit_id := int(unit_data.id)
         var unit_key := str(int(unit_data.q)) + ":" + str(int(unit_data.r))
