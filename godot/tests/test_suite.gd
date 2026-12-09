@@ -1,11 +1,15 @@
 extends SceneTree
 
 const StateScript = preload("res://scripts/game_state.gd")
+const LocalizationScript = preload("res://scripts/localization.gd")
+var loc
 
 var failures := 0
 var checks := 0
 
 func _initialize() -> void:
+    loc = LocalizationScript.new()
+    root.add_child(loc)
     call_deferred("_run_tests")
 
 func _check(condition: bool, label: String) -> void:
@@ -79,8 +83,8 @@ func _run_tests() -> void:
 
     var science = StateScript.new()
     science.new_campaign(5,1,100)
-    for i in range(3):
-        science._new_city("player","Science " + str(i),i + 2,2)
+    for point in [Vector2i(2,2),Vector2i(-2,2),Vector2i(2,-2)]:
+        science._new_city("player","Science " + str(science.cities.size()),point.x,point.y)
     science.technologies.append("astronomy")
     science._check_victory()
     _check(science.victory == "science", "science victory requires astronomy and four cities")
@@ -93,12 +97,12 @@ func _run_tests() -> void:
     culture._check_victory()
     _check(culture.victory == "culture", "culture victory needs 220 culture and three cities")
 
-    Loc.language = "en"
-    _check(Loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
-    Loc.language = "es"
-    _check(Loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
-    Loc.language = "ru"
-    _check(Loc.tr("ДИПЛОМАТИЯ") == "ДИПЛОМАТИЯ", "Russian localization stays original")
+    loc.language = "en"
+    _check(loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
+    loc.language = "es"
+    _check(loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
+    loc.language = "ru"
+    _check(loc.tr("ДИПЛОМАТИЯ") == "ДИПЛОМАТИЯ", "Russian localization stays original")
 
     print("GODOT_TESTS: " + str(checks) + " checks, " + str(failures) + " failures")
     quit(1 if failures > 0 else 0)
