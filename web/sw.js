@@ -6,7 +6,8 @@ const ASSETS = [
   "./game-core.js",
   "./app.js",
   "./manifest.webmanifest",
-  "./icons/icon.svg"
+  "./icons/icon.svg",
+  "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", event => {

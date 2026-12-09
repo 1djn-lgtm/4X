@@ -79,3 +79,8 @@ node web/tests.js
 ```
 
 See [web setup and iPhone installation](web/README.md).
+
+
+### Enable iPhone hosting once
+
+GitHub Pages is not automatically enabled for this repository. Before the public iPhone URL can go live, the repository owner needs to open **Settings → Pages**, choose **GitHub Actions** as the deployment source, and save. Then run **Actions → iPhone Web App → Run workflow**. The target URL is https://1djn-lgtm.github.io/4X/ after the deploy job succeeds.

@@ -4,9 +4,18 @@ The web client is a responsive, offline-capable Progressive Web App (PWA). It is
 
 ## Play
 
-After GitHub Pages is enabled and the deployment workflow completes, open:
+The web bundle is ready, but GitHub Pages needs a one-time repository setting before the public URL can go live:
+
+1. Open **Repository → Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Save the setting.
+4. Open **Actions → iPhone Web App → Run workflow**.
+
+After the deployment job succeeds, open:
 
 https://1djn-lgtm.github.io/4X/
+
+The connected GitHub integration cannot create the Pages site automatically, so this first setting must be applied by the repository owner. Until then, download the static bundle from the workflow artifact or host it on any static HTTPS host.
 
 ### Add to iPhone Home Screen
 

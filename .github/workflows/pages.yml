@@ -40,6 +40,9 @@ jobs:
           test -s web/index.html
           test -s web/styles.css
           test -s web/manifest.webmanifest
+          test -s web/icons/apple-touch-icon.png
+          file web/icons/apple-touch-icon.png
+          grep -q 'apple-touch-icon.png' web/index.html
           test -s web/sw.js
           grep -q 'apple-mobile-web-app-capable' web/index.html
           grep -q 'display' web/manifest.webmanifest
