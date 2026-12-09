@@ -1003,6 +1003,15 @@ func restore(data: Dictionary) -> bool:
     technologies = raw_technologies.filter(func(tech_id): return typeof(tech_id) == TYPE_STRING and tech_id in TECHS.map(func(tech): return str(tech.id)))
     if factions.size() != 3:
         return false
+    var default_traits = {
+        "player":["Гражданское равновесие","+1 культура с каждого города"],
+        "westmark":["Купеческие караваны","+4 золота державе каждый ход"],
+        "sylvanor":["Лесные мастера","+1 производство в городах у леса"]
+    }
+    for faction in factions:
+        var trait_data = default_traits.get(str(faction.id), ["", ""])
+        faction.trait = str(faction.get("trait", trait_data[0]))
+        faction.trait_effect = str(faction.get("trait_effect", trait_data[1]))
     for tile in tiles:
         if str(tile.get("owner", "")) not in allowed_owners:
             tile.owner = ""
