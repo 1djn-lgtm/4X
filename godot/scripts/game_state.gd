@@ -90,6 +90,9 @@ func new_campaign(map_radius: int = 5, challenge: int = 1, world_seed: int = 202
         var spawn = _first_free_neighbour(capital.q, capital.r)
         if not spawn.is_empty():
             units.append(_new_unit("warrior", capital.owner, spawn.q, spawn.r, 2))
+        var settler_spawn = _first_free_neighbour(capital.q, capital.r)
+        if not settler_spawn.is_empty():
+            units.append(_new_unit("settler", capital.owner, settler_spawn.q, settler_spawn.r, 2))
     _update_vision()
     _log("Экспедиция Аурелии отправилась к новым берегам.")
 
@@ -238,7 +241,7 @@ func found_city(unit_id: int) -> bool:
         return false
     var unit = unit_by_id(unit_id)
     var name = CITY_NAMES[owned_cities().size() % CITY_NAMES.size()]
-    _new_city("player", name, unit.q, unit.r)
+    _new_city("player", name, unit.q, unit.r, owned_cities().is_empty())
     units.erase(unit)
     message = name + " основан! Город приносит ресурсы каждый ход"
     _log(message)
@@ -429,10 +432,30 @@ func end_turn() -> void:
     var population=0
     for city in owned:
         population+=city.population
-        food+=2
-        gold+=3
-        science+=3
-        culture+=1
+        var city_food := 2
+        var city_gold := 3
+        var city_science := 3
+        var city_culture := 1
+        match str(city.focus):
+            "food":
+                city_food += 3
+                city_gold -= 1
+            "production":
+                city_gold += 1
+                city_science += 1
+            "gold":
+                city_gold += 3
+                city_science -= 1
+            "science":
+                city_science += 3
+                city_gold -= 1
+            "culture":
+                city_culture += 3
+                city_science -= 1
+        food += maxi(0, city_food)
+        gold += maxi(0, city_gold)
+        science += maxi(0, city_science)
+        culture += maxi(0, city_culture)
         if current_season()=="Весна": food+=1
         elif current_season()=="Лето": gold+=1
         elif current_season()=="Осень": culture+=2
@@ -527,19 +550,76 @@ func _update_rivals() -> void:
     for faction in factions:
         if faction.id=="player": continue
         faction.gold+=2
-        if faction.trade>0: faction.trade-=1; gold+=2; science+=1
+        if faction.trade>0:
+            faction.trade-=1
+            gold+=2
+            science+=1
         if faction.peace>0: faction.peace-=1
         if faction.alliance>0: faction.alliance-=1
         var rival_cities=[]
         for city in cities:
             if city.owner==faction.id: rival_cities.append(city)
-        if rival_cities.size()==0: continue
-        if faction.aggression>=75 and not faction.war and faction.alliance==0 and faction.peace==0 and turn%7==0 and faction.relation < -55:
+        if rival_cities.is_empty(): continue
+
+        # Rival settlers expand their borders and establish new towns.
+        var rival_settlers=[]
+        for unit in units:
+            if unit.owner==faction.id and unit.type=="settler":
+                rival_settlers.append(unit)
+        for settler in rival_settlers:
+            var site = _choose_rival_city_site(faction.id, settler.q, settler.r)
+            if not site.is_empty():
+                if axial_distance(settler.q, settler.r, site.q, site.r) <= 1:
+                    var city_name = faction.name + " " + str(rival_cities.size() + 1)
+                    _new_city(faction.id, city_name, settler.q, settler.r)
+                    units.erase(settler)
+                    rival_cities.append(cities.back())
+                    faction.gold += 8
+                    _log(faction.name + " основал новый город " + city_name)
+                else:
+                    var step = _nearest_open_step(settler.q, settler.r, site.q, site.r)
+                    if not step.is_empty():
+                        settler.q = step.q
+                        settler.r = step.r
+                        settler.moves = 0
+
+        if rival_cities.size() < 3 and rival_settlers.is_empty() and faction.gold >= 45 and turn % 5 == 0:
+            var spawn = _first_free_neighbour(rival_cities[0].q, rival_cities[0].r)
+            if not spawn.is_empty():
+                faction.gold -= 45
+                units.append(_new_unit("settler", faction.id, spawn.q, spawn.r, 2))
+                _log(faction.name + " собрал отряд поселенцев")
+
+        if faction.aggression>=75 and not faction.war and faction.alliance==0 and faction.peace==0 and turn%7==0 and faction.relation < -55 and owned_units(faction.id).size() >= 2:
             faction.war=true
             faction.trade=0
             faction.relation=-100
             message=faction.name + " объявил тебе войну!"
             _log(message)
+
+func _choose_rival_city_site(owner: String, from_q: int, from_r: int) -> Dictionary:
+    var best := {}
+    var best_score := -999
+    for tile in tiles:
+        if tile.terrain in ["water","mountain"] or tile.owner == "player" or not city_at(tile.q,tile.r).is_empty():
+            continue
+        if not unit_at(tile.q,tile.r).is_empty() and (tile.q != from_q or tile.r != from_r):
+            continue
+        var nearest = 999
+        for city in cities:
+            if city.owner == owner:
+                nearest = mini(nearest, axial_distance(tile.q,tile.r,city.q,city.r))
+        if nearest < 2 or nearest > 5:
+            continue
+        var centre_distance = axial_distance(tile.q,tile.r,0,0)
+        var score = (5 - abs(nearest - 3)) * 10 - centre_distance * 2
+        if tile.river: score += 4
+        if tile.resource != "": score += 3
+        if tile.terrain in ["plains","hills","forest"]: score += 2
+        if score > best_score:
+            best_score = score
+            best = tile
+    return best
 
 func _update_vision() -> void:
     for tile in tiles: tile.visible=false
