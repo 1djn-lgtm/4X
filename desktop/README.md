@@ -19,7 +19,7 @@ npm run dist -- --mac
 npm run dist -- --linux
 ```
 
-The build produces a Windows NSIS installer and portable executable, macOS DMG, and Linux AppImage/deb packages. Unsigned packages are intended for testing; official code-signing certificates are not included.
+The build produces a Windows NSIS installer and portable executable, macOS DMG, and Linux AppImage package. Unsigned packages are intended for testing; official code-signing certificates are not included.
 
 The renderer is shared with the web game client under `../web`. Saves are stored by Electron in the app's local user-data directory.
 
