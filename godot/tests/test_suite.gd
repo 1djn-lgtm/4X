@@ -232,6 +232,14 @@ func _run_tests() -> void:
         " restored_gold=" + str(save_loaded.gold) + " expected_gold=" + str(save_game.gold))
     _check(load_ok and save_loaded.gold == save_game.gold,
         "saved campaign can be loaded after replacement")
+    var current_save = FileAccess.open("user://empire-rise-campaign.json", FileAccess.WRITE)
+    if current_save != null:
+        current_save.store_string("{corrupted save")
+        current_save.close()
+    var recovered_backup = StateScript.new()
+    var backup_recovered = recovered_backup.load_campaign()
+    _check(backup_recovered and recovered_backup.gold == save_game.gold - 10,
+        "damaged current save recovers from the previous backup")
 
     loc.language = "en"
     _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
