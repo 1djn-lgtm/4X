@@ -79,7 +79,7 @@ These values are initial prototype targets, not a final balance. The Python simu
 
 **Milestone 0.4 — world simulation:** biomes, rivers, coastlines, natural wonders, events, campaigns and science/culture/domination victory paths.
 
-**Milestone 0.5 — polish:** music and sound layers, tutorial, event journal, statistics screen, optional cloud sync with explicit consent, and testing on different screen sizes.
+**Milestone 0.5 — campaign goals:** three explicit victory paths shared by Android and iPhone, a persistent goal tracker, and automated tests for domination, science and culture wins. Further polish: tutorial, sound layers, statistics and testing on different screen sizes.
 
 ## UX principles
 - All primary actions should be reachable with one hand.
@@ -111,3 +111,12 @@ Safari's Add to Home Screen mode uses the standalone display mode, theme metadat
 - **Natural wonders:** the first discovery grants a one-time treasury and culture reward; owning nearby land improves city yields.
 - **Rivers:** visible river marks improve food and gold yields for nearby cities. River strokes animate in the iPhone map unless reduced motion is enabled.
 - **Visual hierarchy:** the web title screen uses a custom SVG atlas vignette; the map has clearer selection, animated river flow and a subtle glow on wonder markers.
+
+
+## Victory paths — 0.5
+
+- **Military domination:** capture two rival capitals through siege.
+- **Scientific supremacy:** research Astronomy and control four cities.
+- **Cultural legacy:** accumulate 220 culture while controlling at least three cities.
+
+Android saves now store the selected victory type. Save format v4 reads earlier Android saves (versions 1–3) without discarding campaign state. The iPhone chronicle displays live progress toward all three conditions.
