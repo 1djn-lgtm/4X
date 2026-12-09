@@ -241,6 +241,52 @@ func _run_tests() -> void:
     _check(backup_recovered and recovered_backup.gold == save_game.gold - 10,
         "damaged current save recovers from the previous backup")
 
+    # A hostile neutral army must attack cities even when no player field unit survives.
+    var barbarian_city_game = StateScript.new()
+    barbarian_city_game.new_campaign(5, 1, 916)
+    barbarian_city_game._new_city("player", "Пограничная столица", 0, 0, true)
+    var raiders = barbarian_city_game.units.filter(func(unit): return unit.owner == "barbarian")
+    barbarian_city_game.units = raiders
+    var city_raider = barbarian_city_game.units[0]
+    city_raider.q = 1
+    city_raider.r = 0
+    var raided_city = barbarian_city_game.city_at(0, 0)
+    var defense_before_raid = raided_city.defense
+    barbarian_city_game._update_barbarians()
+    _check(raided_city.defense == defense_before_raid - 1,
+        "barbarians raid an exposed city after player units are lost")
+
+    # Border contact now affects diplomacy and can lead a hostile AI to declare war.
+    var border_game = StateScript.new()
+    border_game.new_campaign(5, 1, 917)
+    border_game._new_city("player", "Пограничный форпост", -3, 0, false)
+    var woodland_rival = border_game._faction("sylvanor")
+    woodland_rival.aggression = 60
+    woodland_rival.relation = 0
+    border_game.turn = 6
+    border_game._update_rivals()
+    _check(woodland_rival.relation == -2,
+        "rival relations deteriorate when settlements approach the player border")
+    woodland_rival.relation = -56
+    border_game.turn = 7
+    border_game.units.append(border_game._new_unit("warrior", "sylvanor", -4, 1, 2))
+    border_game._update_rivals()
+    _check(woodland_rival.war,
+        "hostile rival declares war after relations collapse and mobilization threshold is met")
+
+    # Invalid data must be rejected before the active in-memory campaign is mutated.
+    var atomic_game = StateScript.new()
+    atomic_game.new_campaign(4, 1, 918)
+    var atomic_turn_before = atomic_game.turn
+    var atomic_gold_before = atomic_game.gold
+    var invalid_payload = atomic_game.to_dict().duplicate(true)
+    invalid_payload.tiles[0].terrain = "lava"
+    _check(not atomic_game.restore(invalid_payload),
+        "save loader rejects unknown terrain values")
+    _check(atomic_game.turn == atomic_turn_before and atomic_game.gold == atomic_gold_before and
+        atomic_game.tiles[0].terrain != "lava",
+        "rejected save leaves the active campaign unchanged")
+
     loc.language = "en"
     _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
     loc.language = "es"
