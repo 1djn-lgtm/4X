@@ -876,9 +876,8 @@ func _choose_rival_city_site(owner: String, from_q: int, from_r: int) -> Diction
     var best := {}
     var best_score := -999
     for tile in tiles:
-        if tile.terrain in ["water","mountain"] or not _can_found_for_owner(owner, int(tile.q), int(tile.r)):
-            if tile.q != from_q or tile.r != from_r:
-                continue
+        if not _can_found_for_owner(owner, int(tile.q), int(tile.r)):
+            continue
         if not unit_at(tile.q,tile.r).is_empty() and (tile.q != from_q or tile.r != from_r):
             continue
         var nearest = 999
