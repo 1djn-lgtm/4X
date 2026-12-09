@@ -2,7 +2,7 @@
 
 An original, offline-first, turn-based civilization strategy game for Android phones. The interface is drawn natively with Android Canvas; the project does not embed an HTML game or WebView.
 
-## Version 0.3.0
+## Version 0.4.0
 
 - Main menu, campaign setup, pause, chronicle, settings and a technology-tree screen.
 - Three map sizes: 37, 61 and 91 hexes; nine terrain types and strategic resources.
@@ -42,6 +42,10 @@ Install on a connected device:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+- Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
+- Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
+- Improved Android hex rendering for rivers and wonders, plus cultural resource display.
+
 ## Strategy systems
 
 See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](docs/DESIGN.md) and [technical architecture](docs/ARCHITECTURE.md).
@@ -51,7 +55,7 @@ See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](do
 - Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
 - Minimum Android: 6.0 (API 23)
 - Compile / target SDK: 35
-- Version: `0.3.0` (versionCode 3)
+- Version: `0.4.0` (versionCode 3)
 - Permissions requested: none
 
 The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.

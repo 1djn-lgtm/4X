@@ -102,3 +102,12 @@ The PWA follows the same night-slate / old-gold atlas theme but adapts the layou
 - system-font fallback and no external font dependency, so core UI remains available offline.
 
 Safari's Add to Home Screen mode uses the standalone display mode, theme metadata and a local service-worker cache. The browser build uses localStorage for one active campaign plus JSON import/export for backup.
+
+
+## Living world update — 0.4
+
+- **Seasons:** spring boosts food, summer production, autumn gold and winter science. The season is visible beside the turn counter.
+- **World events:** every fourth turn a deterministic event adds a short economic or cultural bonus and is recorded in the chronicle.
+- **Natural wonders:** the first discovery grants a one-time treasury and culture reward; owning nearby land improves city yields.
+- **Rivers:** visible river marks improve food and gold yields for nearby cities. River strokes animate in the iPhone map unless reduced motion is enabled.
+- **Visual hierarchy:** the web title screen uses a custom SVG atlas vignette; the map has clearer selection, animated river flow and a subtle glow on wonder markers.

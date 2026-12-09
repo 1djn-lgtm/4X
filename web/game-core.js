@@ -107,6 +107,7 @@
       gold: [75, 55, 38][difficulty], food: 0, science: 0, culture: 0,
       tiles: {}, cities: [], units: [], factions: [], treaties: [], routes: [],
       researched: [], currentTech: "agriculture", selected: null, events: [],
+      worldEvent: null, discoveredWonders: [],
       activePanel: "map", victory: null, gameOver: false, lastIncome: { gold: 0, food: 0, science: 0, culture: 0 }
     };
     game.factions = NATIONS.map(function (n) {
@@ -225,6 +226,16 @@
         if (axialDistance(source, tile) <= (source.population ? 2 : 2)) {
           tile.discovered = true;
           tile.visible = true;
+          game.discoveredWonders = game.discoveredWonders || [];
+          const wonderKey = hexId(tile.q, tile.r);
+          if (tile.wonder && game.discoveredWonders.indexOf(wonderKey) < 0) {
+            game.discoveredWonders.push(wonderKey);
+            game.gold += 5;
+            game.culture += 8;
+            const player = faction(game, "player");
+            if (player) { player.gold = game.gold; player.culture = game.culture; }
+            log(game, "Обнаружено чудо природы: " + tile.wonder + ". +5 золота и +8 культуры.", "gold");
+          }
         }
       });
     });
@@ -232,6 +243,53 @@
 
   function resourceName(id) {
     return ({ wheat: "Зерно", iron: "Железо", horses: "Кони", gems: "Самоцветы", fish: "Рыба" })[id] || id;
+  }
+
+  function currentSeason(game) {
+    const seasons = [
+      { id: "spring", name: "Весна", stat: "food", bonus: 1, description: "Посевная пора: +1 еды с каждого города." },
+      { id: "summer", name: "Лето", stat: "production", bonus: 1, description: "Длинные дни: +1 производства с каждого города." },
+      { id: "autumn", name: "Осень", stat: "gold", bonus: 1, description: "Время ярмарок: +1 золота с каждого города." },
+      { id: "winter", name: "Зима", stat: "science", bonus: 1, description: "Долгие ночи: +1 науки с каждого города." }
+    ];
+    return seasons[(Math.max(1, game.turn) - 1) % seasons.length];
+  }
+
+  function currentEra(game) {
+    const researched = (game.researched || []).length;
+    if (researched >= 12) return "Возрождение";
+    if (researched >= 8) return "Средневековье";
+    if (researched >= 5) return "Классика";
+    return "Древность";
+  }
+
+  const WORLD_EVENTS = [
+    { id: "harvest", title: "Благодатный урожай", text: "Тёплый сезон принёс богатый урожай. +12 еды.", resource: "food", amount: 12 },
+    { id: "caravan", title: "Купеческий караван", text: "Купцы из дальних земель пополнили казну. +14 золота.", resource: "gold", amount: 14 },
+    { id: "stargazers", title: "Небесные наблюдатели", text: "Астрономы составили новые карты звёзд. +12 науки.", resource: "science", amount: 12 },
+    { id: "festival", title: "Праздник фонарей", text: "Города объединились в большой праздник. +14 культуры.", resource: "culture", amount: 14 },
+    { id: "craftsmen", title: "Съезд мастеров", text: "Ремесленники передали знания строителям. +10 золота и +6 науки.", resource: "goldScience", amount: 10 }
+  ];
+
+  function resolveWorldEvent(game) {
+    if (game.turn < 4 || game.turn % 4 !== 0) return null;
+    const event = WORLD_EVENTS[Math.floor(rand(game.seed, game.turn, 83) * WORLD_EVENTS.length)];
+    if (event.resource === "goldScience") {
+      game.gold += event.amount;
+      game.science += 6;
+    } else {
+      game[event.resource] += event.amount;
+    }
+    const player = faction(game, "player");
+    if (player) {
+      player.gold = game.gold;
+      player.food = game.food;
+      player.science = game.science;
+      player.culture = game.culture;
+    }
+    game.worldEvent = { id: event.id, title: event.title, text: event.text, turn: game.turn };
+    log(game, event.title + ". " + event.text, "gold");
+    return game.worldEvent;
   }
 
   function tileYield(game, tile, owner) {
@@ -262,6 +320,11 @@
     if (city.owner === "player" && game.researched.includes("education")) totals.science += 2;
     if (city.owner === "player" && game.researched.includes("banking")) totals.gold += 3;
     if (city.owner === "player" && game.researched.includes("printing")) totals.culture += 3;
+    const season = currentSeason(game);
+    if (season.stat === "food") totals.food += season.bonus;
+    if (season.stat === "production") totals.production += season.bonus;
+    if (season.stat === "gold") totals.gold += season.bonus;
+    if (season.stat === "science") totals.science += season.bonus;
     city.buildings.forEach(function (id) {
       const b = BUILDINGS.find(function (x) { return x.id === id; });
       if (!b) return;
@@ -671,6 +734,7 @@
     if (game.gameOver) return { ok: false, message: "Партия завершена." };
     game.turn += 1;
     currentFactionTurn(game, "player");
+    resolveWorldEvent(game);
     const tech = TECHS.find(function (t) { return t.id === game.currentTech; });
     if (tech && game.science >= tech.cost) {
       game.science -= tech.cost;
@@ -761,6 +825,8 @@
   function restore(raw) {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!parsed || parsed.version !== 3 || !parsed.tiles || !parsed.factions) throw new Error("Сохранение несовместимо.");
+    parsed.discoveredWonders = Array.isArray(parsed.discoveredWonders) ? parsed.discoveredWonders : [];
+    parsed.worldEvent = parsed.worldEvent || null;
     return parsed;
   }
 
@@ -774,7 +840,8 @@
     foundCity: foundCity, canMove: canMove, moveUnit: moveUnit, combat: combat, siegeCity: siegeCity,
     recruitUnit: recruitUnit, buildImprovement: buildImprovement, queueBuilding: queueBuilding,
     chooseResearch: chooseResearch, diplomacy: diplomacy, availableTechs: availableTechs,
-    getCurrentTech: getCurrentTech, endTurn: endTurn, checkVictory: checkVictory,
+    getCurrentTech: getCurrentTech, currentSeason: currentSeason, currentEra: currentEra,
+    resolveWorldEvent: resolveWorldEvent, updateVision: updateVision, endTurn: endTurn, checkVictory: checkVictory,
     resourceName: resourceName, getCity: getCity, setFocus: setFocus,
     snapshot: snapshot, restore: restore, log: log
   };

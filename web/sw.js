@@ -1,4 +1,4 @@
-const CACHE_NAME = "empire-rise-pwa-v1";
+const CACHE_NAME = "empire-rise-pwa-v2";
 const ASSETS = [
   "./",
   "./index.html",

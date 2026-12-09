@@ -118,3 +118,53 @@ run("long campaign turns advance without invalid state", function () {
   assert.ok(game.cities.length >= 4);
   assert.ok(game.units.every(u => Number.isInteger(u.q) && Number.isInteger(u.r)));
 });
+
+
+run("season cycle gives predictable city bonuses", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 53 });
+  assert.equal(Core.currentSeason(game).name, "Весна");
+  for (let i = 0; i < 1; i++) Core.endTurn(game);
+  assert.equal(Core.currentSeason(game).name, "Лето");
+  for (let i = 0; i < 2; i++) Core.endTurn(game);
+  assert.equal(Core.currentSeason(game).name, "Зима");
+  assert.equal(Core.currentEra(game), "Древность");
+});
+
+run("world event appears on a four-turn cycle and updates the chronicle", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 91 });
+  for (let i = 0; i < 3; i++) Core.endTurn(game);
+  assert.ok(game.worldEvent);
+  assert.equal(game.worldEvent.turn, 4);
+  assert.ok(game.events.some(event => event.text.indexOf(game.worldEvent.title) >= 0));
+  const restored = Core.restore(Core.snapshot(game));
+  assert.equal(restored.worldEvent.id, game.worldEvent.id);
+});
+
+run("discovering a natural wonder gives a one-time reward", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 18 });
+  const tile = Core.tileAt(game, 2, 0);
+  tile.terrain = "plains";
+  tile.wonder = "Небесный кратер";
+  const settler = game.units.find(unit => unit.owner === "player" && unit.type === "settler");
+  settler.q = 1;
+  settler.r = 0;
+  settler.moves = 1;
+  const beforeGold = game.gold;
+  const beforeCulture = game.culture;
+  const result = Core.moveUnit(game, settler.id, 2, 0);
+  assert.equal(result.ok, true);
+  assert.ok(game.discoveredWonders.includes(Core.hexId(2, 0)));
+  assert.equal(game.gold, beforeGold + 5);
+  assert.equal(game.culture, beforeCulture + 8);
+  const once = game.gold;
+  Core.updateVision(game);
+  assert.equal(game.gold, once);
+});
+
+run("era advances as research milestones accumulate", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 44 });
+  game.researched = ["agriculture","pottery","writing","bronze","wheel"];
+  assert.equal(Core.currentEra(game), "Классика");
+  game.researched = ["agriculture","pottery","writing","bronze","wheel","currency","mathematics","engineering"];
+  assert.equal(Core.currentEra(game), "Средневековье");
+});

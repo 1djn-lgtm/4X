@@ -67,7 +67,9 @@ internal data class Tile(
     var discovered: Boolean = false,
     var visible: Boolean = false,
     var improvement: Improvement? = null,
-    var resource: StrategicResource? = null
+    var resource: StrategicResource? = null,
+    var river: Boolean = false,
+    var wonder: String? = null
 )
 
 internal data class GameUnit(
@@ -103,6 +105,7 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
     val cities = mutableListOf<City>()
     val technologies = mutableListOf<String>()
     val rivals = mutableListOf<RivalNation>()
+    val discoveredWonders = mutableSetOf<String>()
 
     var turn = 1
         private set
@@ -111,6 +114,8 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
     var food = 0
         private set
     var science = 0
+        private set
+    var culture = 0
         private set
     var message = "Выбери поселенца и найди место для столицы"
         private set
@@ -147,6 +152,15 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         updateVisibility()
     }
 
+    fun currentSeason(): String = listOf("Весна", "Лето", "Осень", "Зима")[(turn - 1) % 4]
+
+    fun currentEra(): String = when {
+        technologies.size >= 12 -> "Возрождение"
+        technologies.size >= 8 -> "Средневековье"
+        technologies.size >= 5 -> "Классика"
+        else -> "Древность"
+    }
+
     fun tile(hex: Hex): Tile? = tiles.firstOrNull { it.hex == hex }
     fun cityAt(hex: Hex): City? = cities.firstOrNull { it.hex == hex }
     fun unitAt(hex: Hex, owner: Int? = null): GameUnit? =
@@ -167,7 +181,7 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             message = "Здесь нельзя основать город"
             return
         }
-        val names = listOf("Новгород", "Рассвет", "Златоград", "Северин", "Аурелия")
+        val names = listOf("Новгород", "Рассвет", "Златоград", "Северин", "Аурелия", "Вольный")
         val name = names[playerCities().size % names.size]
         cities += City(nextCityId++, name, settler.hex, owner = PLAYER)
         units.remove(settler)
@@ -348,6 +362,9 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         val mineCount = tiles.count { it.improvement == Improvement.MINE }
         val wheatAndFish = controlledResources.count { it == StrategicResource.WHEAT || it == StrategicResource.FISH }
         val gems = controlledResources.count { it == StrategicResource.GEMS }
+        val controlledTiles = tiles.filter { tile -> ownedCities.any { distance(it.hex, tile.hex) <= 2 } }
+        val riverCount = controlledTiles.count { it.river }
+        val wonderCount = controlledTiles.count { it.wonder != null }
         val tradePartners = rivals.count { it.tradeTurns > 0 }
         val agricultureBonus = if ("Земледелие" in technologies) ownedCities.size else 0
         val currencyBonus = if ("Валюта" in technologies || "Банковское дело" in technologies) ownedCities.size else 0
@@ -359,9 +376,16 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         val bankingBonus = if ("Банковское дело" in technologies) ownedCities.size * 2 else 0
         val growthCostPerPopulation = if ("Гончарное дело" in technologies) 10 else 12
 
-        food += ownedCities.size * 2 + farmCount + wheatAndFish + agricultureBonus
-        gold += ownedCities.size * 3 + mineCount + gems + currencyBonus + bankingBonus + engineeringMineBonus
-        science += ownedCities.size * 3 + literacyBonus + mathematicsBonus + printingBonus + astronomyBonus
+        food += ownedCities.size * 2 + farmCount + wheatAndFish + agricultureBonus + riverCount + wonderCount
+        gold += ownedCities.size * 3 + mineCount + gems + currencyBonus + bankingBonus + engineeringMineBonus + riverCount + wonderCount * 2
+        science += ownedCities.size * 3 + literacyBonus + mathematicsBonus + printingBonus + astronomyBonus + wonderCount * 2
+        culture += ownedCities.size + wonderCount * 2
+        when (currentSeason()) {
+            "Весна" -> food += ownedCities.size
+            "Лето" -> gold += ownedCities.size
+            "Осень" -> culture += ownedCities.size * 2
+            "Зима" -> science += ownedCities.size
+        }
 
         if (population > 0 && food >= population * growthCostPerPopulation) {
             food -= population * growthCostPerPopulation
@@ -369,6 +393,14 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             message = "Население твоих городов выросло"
         } else {
             message = "Ход " + turn + ". Империя развивается"
+        }
+        if (turn % 4 == 0) {
+            when (NativeEngine.seededRoll(seed + turn, turn, 83, 0) % 4) {
+                0 -> { food += 12; message = "Благодатный урожай! +12 еды" }
+                1 -> { gold += 14; message = "Купеческий караван! +14 золота" }
+                2 -> { science += 12; message = "Небесные наблюдатели! +12 науки" }
+                else -> { culture += 14; message = "Праздник фонарей! +14 культуры" }
+            }
         }
 
         units.filter { it.owner == PLAYER }.forEach { it.moves = 1 }
@@ -831,11 +863,19 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
                     terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN && resourceRoll in 13..15 -> StrategicResource.GEMS
                     else -> null
                 }
-                tiles += Tile(hex, terrain, resource = resource)
+                val riverRoll = NativeEngine.seededRoll(seed + 1301, q, r, random.nextInt(100))
+                val river = terrain != Terrain.WATER && riverRoll < 13
+                val wonderRoll = NativeEngine.seededRoll(seed + 1907, q, r, random.nextInt(100))
+                val wonders = listOf("Колонны титанов", "Серебряный водопад", "Сад первых королей", "Небесный кратер", "Хрустальная роща")
+                val wonder = if (terrain != Terrain.WATER && terrain != Terrain.MOUNTAIN &&
+                    distance(hex, Hex(0, 0)) > 1 && wonderRoll < 4) {
+                    wonders[NativeEngine.seededRoll(seed + 2309, q, r, 0) % wonders.size]
+                } else null
+                tiles += Tile(hex, terrain, resource = resource, river = river, wonder = wonder)
             }
         }
         listOf(Hex(0, 0), Hex(0, 1), Hex(1, 0), Hex(-1, 0), Hex(1, -1), Hex(-1, 1), Hex(radius, 0))
-            .forEach { h -> tile(h)?.let { it.terrain = Terrain.PLAINS; it.resource = null } }
+            .forEach { h -> tile(h)?.let { it.terrain = Terrain.PLAINS; it.resource = null; it.river = false; it.wonder = null } }
     }
 
     private fun updateVisibility() {
@@ -846,11 +886,17 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             tiles.filter { distance(it.hex, source) <= sightRange }.forEach {
                 it.discovered = true
                 it.visible = true
+                val key = "${it.hex.q},${it.hex.r}"
+                if (it.wonder != null && discoveredWonders.add(key)) {
+                    gold += 5
+                    culture += 8
+                    message = "Обнаружено чудо природы: ${it.wonder}! +5 золота и +8 культуры"
+                }
             }
         }
     }
 
-    fun score(): Int = playerCities().size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + turn * 2
+    fun score(): Int = playerCities().size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + culture + turn * 2
     fun nextTechnology(): String = techTree.getOrNull(techIndex)?.let {
         it.first + " · " + (it.second - science) + " науки"
     } ?: "Все технологии открыты"
@@ -861,15 +907,16 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
 
     fun toSaveJson(): String {
         val root = JSONObject()
-            .put("version", 2).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
+            .put("version", 3).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
             .put("turn", turn).put("gold", gold).put("food", food).put("science", science)
-            .put("victory", victory).put("message", message)
+            .put("culture", culture).put("victory", victory).put("message", message)
         val tileArray = JSONArray()
         tiles.forEach { tile ->
             tileArray.put(JSONObject().put("q", tile.hex.q).put("r", tile.hex.r)
                 .put("terrain", tile.terrain.name).put("discovered", tile.discovered)
                 .put("improvement", tile.improvement?.name ?: "")
-                .put("resource", tile.resource?.name ?: ""))
+                .put("resource", tile.resource?.name ?: "")
+                .put("river", tile.river).put("wonder", tile.wonder ?: ""))
         }
         val unitArray = JSONArray()
         units.forEach { unit ->
@@ -895,13 +942,14 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         }
         root.put("tiles", tileArray).put("units", unitArray).put("cities", cityArray)
             .put("rivals", rivalArray).put("technologies", JSONArray(technologies))
+            .put("discoveredWonders", JSONArray(discoveredWonders.toList()))
         return root.toString()
     }
 
     fun restoreSave(raw: String): Boolean {
         return try {
             val root = JSONObject(raw)
-            if (root.optInt("version", 0) !in 1..2) return false
+            if (root.optInt("version", 0) !in 1..3) return false
             val tileArray = root.optJSONArray("tiles") ?: JSONArray()
             for (i in 0 until tileArray.length()) {
                 val item = tileArray.getJSONObject(i)
@@ -912,6 +960,8 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
                 target.improvement = if (improvement.isBlank()) null else Improvement.valueOf(improvement)
                 val resource = item.optString("resource", "")
                 target.resource = if (resource.isBlank()) null else StrategicResource.valueOf(resource)
+                target.river = item.optBoolean("river", false)
+                target.wonder = item.optString("wonder", "").let { if (it.isBlank()) null else it }
             }
             units.clear()
             val unitArray = root.optJSONArray("units") ?: JSONArray()
@@ -936,6 +986,10 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             gold = root.optInt("gold", 50).coerceAtLeast(0)
             food = root.optInt("food", 0).coerceAtLeast(0)
             science = root.optInt("science", 0).coerceAtLeast(0)
+            culture = root.optInt("culture", 0).coerceAtLeast(0)
+            discoveredWonders.clear()
+            val wonderArray = root.optJSONArray("discoveredWonders") ?: JSONArray()
+            for (i in 0 until wonderArray.length()) discoveredWonders += wonderArray.getString(i)
             victory = root.optBoolean("victory", false)
             message = root.optString("message", "Партия загружена")
             nextUnitId = (units.maxOfOrNull { it.id } ?: 0) + 1
@@ -1411,11 +1465,11 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawHeader(canvas: Canvas, w: Float) {
         drawText(canvas, "EMPIRE  /  RISE", 18f, 24f, 10f, Color.rgb(232, 185, 91), true)
-        drawText(canvas, "Восхождение империй", 18f, 48f, 20f * textScale, Color.rgb(243, 240, 228), true)
+        drawText(canvas, "Восхождение · ${game.currentEra()}", 18f, 48f, 17f * textScale, Color.rgb(243, 240, 228), true)
         pauseRect = RectF(w - 48f, 12f, w - 12f, 49f)
         drawRound(canvas, pauseRect, 9f, Color.rgb(42, 57, 62))
         drawCentered(canvas, "Ⅱ", pauseRect.centerX(), pauseRect.centerY() + 6f, 16f, Color.rgb(236, 218, 183), true)
-        val turnLabel = if (game.victory) "ПОБЕДА" else "ХОД ${game.turn}"
+        val turnLabel = if (game.victory) "ПОБЕДА" else "ХОД ${game.turn} · ${game.currentSeason().uppercase()}"
         diplomacyRect = RectF(w - 96f, 12f, w - 56f, 49f)
         drawRound(canvas, diplomacyRect, 9f, Color.rgb(42, 57, 62))
         drawCentered(canvas, "⚖", diplomacyRect.centerX(), diplomacyRect.centerY() + 6f, 16f, Color.rgb(226, 190, 117), true)
@@ -1425,10 +1479,11 @@ private class CivilizationView(context: Context) : View(context) {
 
         val statsTop = 61f
         val gap = 7f
-        val chipW = (w - 36f - gap * 2f) / 3f
+        val chipW = (w - 36f - gap * 3f) / 4f
         drawStatChip(canvas, 14f, statsTop, chipW, "ЗОЛОТО", game.gold.toString(), "◈")
         drawStatChip(canvas, 14f + chipW + gap, statsTop, chipW, "ЕДА", game.food.toString(), "◆")
         drawStatChip(canvas, 14f + (chipW + gap) * 2f, statsTop, chipW, "НАУКА", game.science.toString(), "✦")
+        drawStatChip(canvas, 14f + (chipW + gap) * 3f, statsTop, chipW, "КУЛЬТ", game.culture.toString(), "❧")
 
         val banner = RectF(14f, 99f, w - 14f, 123f)
         drawRound(canvas, banner, 9f, if (moveMode) Color.rgb(89, 67, 39) else Color.rgb(34, 52, 58))
@@ -1518,6 +1573,8 @@ private class CivilizationView(context: Context) : View(context) {
                 canvas.drawPath(path, fillPaint)
             } else {
                 drawTerrainArt(canvas, tile.terrain, cx, cy, radius)
+                if (tile.river) drawRiverArt(canvas, cx, cy, radius)
+                tile.wonder?.let { drawWonderArt(canvas, cx, cy, radius) }
                 tile.improvement?.let {
                     drawRound(canvas, RectF(cx - 10f, cy + radius * 0.33f, cx + 10f, cy + radius * 0.33f + 10f), 4f, Color.rgb(232, 185, 91))
                     drawCentered(canvas, if (it == Improvement.FARM) "F" else "M", cx, cy + radius * 0.33f + 7.5f, 7f, Color.rgb(32, 40, 37), true)
@@ -1648,6 +1705,48 @@ private class CivilizationView(context: Context) : View(context) {
         }
     }
 
+
+    private fun drawRiverArt(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        val river = Path().apply {
+            moveTo(cx - radius * 0.22f, cy - radius * 0.48f)
+            cubicTo(cx + radius * 0.18f, cy - radius * 0.12f,
+                cx - radius * 0.2f, cy + radius * 0.12f,
+                cx + radius * 0.12f, cy + radius * 0.48f)
+        }
+        strokePaint.color = Color.argb(230, 159, 220, 218)
+        strokePaint.strokeWidth = maxOf(1.7f, radius * 0.085f)
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        strokePaint.setShadowLayer(2f, 0f, 0f, Color.argb(120, 74, 173, 180))
+        canvas.drawPath(river, strokePaint)
+        strokePaint.clearShadowLayer()
+        strokePaint.strokeCap = Paint.Cap.BUTT
+        strokePaint.color = Color.argb(170, 231, 245, 220)
+        strokePaint.strokeWidth = maxOf(0.7f, radius * 0.025f)
+        canvas.drawPath(river, strokePaint)
+    }
+
+    private fun drawWonderArt(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        val r = radius * 0.34f
+        fillPaint.color = Color.rgb(242, 206, 126)
+        canvas.drawCircle(cx, cy - radius * 0.32f, r * 1.24f, fillPaint)
+        strokePaint.color = Color.rgb(255, 242, 190)
+        strokePaint.strokeWidth = 1.2f
+        val rays = Path()
+        for (i in 0 until 8) {
+            val a = Math.toRadians(i * 45.0)
+            val inner = r * 0.48f
+            val outer = r * if (i % 2 == 0) 1.75f else 1.25f
+            val x1 = cx + kotlin.math.cos(a).toFloat() * inner
+            val y1 = cy - radius * 0.32f + kotlin.math.sin(a).toFloat() * inner
+            val x2 = cx + kotlin.math.cos(a).toFloat() * outer
+            val y2 = cy - radius * 0.32f + kotlin.math.sin(a).toFloat() * outer
+            if (i == 0) rays.moveTo(x1, y1) else rays.lineTo(x1, y1)
+            rays.lineTo(x2, y2)
+        }
+        canvas.drawPath(rays, strokePaint)
+        drawCentered(canvas, "✧", cx, cy - radius * 0.24f, r * 1.7f, Color.rgb(74, 55, 33), true)
+    }
+
     private fun drawSelection(canvas: Canvas, w: Float) {
         val rect = RectF(14f, mapRect.bottom + 9f, w - 14f, mapRect.bottom + 91f)
         drawRound(canvas, rect, 13f, Color.rgb(27, 40, 49))
@@ -1657,7 +1756,7 @@ private class CivilizationView(context: Context) : View(context) {
         val city = game.cityAt(selectedHex)
         val tile = game.tile(selectedHex)
         val title: String
-        val subtitle: String
+        val subtitle
         when {
             moveMode && unit != null -> {
                 title = "Куда отправить: ${unit.kind.title.lowercase()}"
@@ -1677,8 +1776,12 @@ private class CivilizationView(context: Context) : View(context) {
                 subtitle = "Отправь отряд, чтобы открыть эту часть карты"
             }
             else -> {
-                title = tile.terrain.title + (tile.improvement?.let { " · ${it.title}" } ?: "")
+                title = tile.terrain.title +
+                    (tile.wonder?.let { " · Чудо природы" } ?: "") +
+                    (tile.improvement?.let { " · ${it.title}" } ?: "")
                 subtitle = when {
+                    tile.wonder != null -> tile.wonder + " · +2 культуры, науки и золота рядом с городом"
+                    tile.river -> "Река · +1 еды и золота в зоне города"
                     !tile.visible -> "Разведанная местность · сейчас скрыта туманом войны"
                     unit != null -> "Выбран ${unit.kind.title.lowercase()} · выбери действие ниже"
                     else -> "${tile.terrain.title} · ${if (game.canImprove(selectedHex)) "рядом с городом можно строить улучшения" else "найди подходящее место для поселения"}"

@@ -38,6 +38,8 @@ The app caches its files after the first successful load. Campaign state is stor
 - Diplomacy: gifts, trade agreements, non-aggression pacts, alliances, war and peace.
 - AI expansion, production, border pressure, movement, attacks and sieges.
 - Three victory paths: domination, science and culture.
+- Four seasonal phases with per-city economy modifiers and a world event every fourth turn.
+- One-time discovery rewards for natural wonders, recorded in the chronicle and retained in saves.
 - Local auto-save, manual export/import and an in-game chronicle.
 - Service-worker cache for offline reopening after the first load.
 

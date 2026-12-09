@@ -107,7 +107,7 @@
       resourcePill("◆", "Еда", game.food) +
       resourcePill("✦", "Наука", game.science) +
       resourcePill("❧", "Культура", game.culture) +
-      '</div><div class="turn-area"><div class="turn-badge">ХОД ' + game.turn + '</div>' +
+      '</div><div class="turn-area"><div class="turn-badge">ХОД ' + game.turn + ' · ' + esc(C.currentSeason(game).name) + '</div>' +
       '<button class="icon-button" data-action="pause" aria-label="Пауза">Ⅱ</button></div></header>';
   }
 
@@ -210,15 +210,15 @@
           cells += svgText(x,y-size*.29,"☠","hex-label",size*.32);
         }
         if (actual && tile.river) cells += '<path d="M' + (x-size*.22) + " " + (y-size*.4) + " q" + (size*.18) + " " + (size*.35) + " 0 " + (size*.55) +
-          '" stroke="#a7d6d3" stroke-width="2" fill="none" stroke-opacity=".75"/>';
+          '" class="river-flow" stroke="#a7d6d3" stroke-width="2" fill="none" stroke-opacity=".75"/>';
         if (actual && tile.resource) {
           const label = ({ wheat:"W", iron:"Fe", horses:"H", gems:"G", fish:"≈" })[tile.resource];
           cells += '<circle cx="' + (x+size*.42) + '" cy="' + (y+size*.38) + '" r="' + (size*.22) + '" fill="#f0d99f" stroke="#58452a" stroke-width="1"/>';
           cells += svgText(x+size*.42,y+size*.42,label,"hex-label",size*.22);
         }
         if (actual && tile.wonder) {
-          cells += '<circle cx="' + x + '" cy="' + (y-size*.3) + '" r="' + (size*.28) + '" fill="#f0d99f" stroke="#8a6233" stroke-width="1"/>';
-          cells += svgText(x,y-size*.25,"✧","hex-label",size*.36);
+          cells += '<circle cx="' + x + '" cy="' + (y-size*.3) + '" r="' + (size*.28) + '" class="wonder-halo" fill="#f0d99f" stroke="#8a6233" stroke-width="1"/>';
+          cells += svgText(x,y-size*.25,"✧","hex-label wonder-sigil",size*.36);
         }
         const city = C.cityAt(game,tile.q,tile.r);
         if (city && actual) {
@@ -451,6 +451,7 @@
       '<div class="pane-content"><div class="card">' + statRow("Текущий ход",game.turn) +
       statRow("Очки империи",game.cities.length*100+game.units.length*18+game.researched.length*26+game.culture) +
       statRow("Держав в мире",game.factions.length) + '</div>' +
+      (game.worldEvent ? '<div class="world-event-card"><div class="eyebrow">СОБЫТИЕ МИРА · ХОД ' + fmt(game.worldEvent.turn) + '</div><strong>' + esc(game.worldEvent.title) + '</strong><p>' + esc(game.worldEvent.text) + '</p></div>' : '') +
       game.events.map(function(event){
         return '<div class="event-item ' + esc(event.tone) + '"><div class="event-turn">ХОД ' + event.turn + '</div><div class="event-text">' + esc(event.text) + '</div></div>';
       }).join("") + '</div>';
@@ -472,10 +473,10 @@
       navButton("research","✦","Наука") + navButton("journal","▤","Летопись") +
       '<div class="rail-spacer"></div><button class="rail-button" data-action="save-export" aria-label="Экспорт сохранения">⇧<small>Экспорт</small></button>' +
       '<button class="rail-button" data-action="settings" aria-label="Настройки">⚙<small>Настройки</small></button></aside>' +
-      '<section class="world-stage"><div class="stage-heading"><div><div class="eyebrow">АТЛАС АУРЕЛИИ · ЭПОХА ДРЕВНОСТИ</div><h1>' + heading + '</h1><div class="stage-subtitle">' + sub + '</div></div>' +
+      '<section class="world-stage"><div class="stage-heading"><div><div class="eyebrow">АТЛАС АУРЕЛИИ · ЭПОХА ' + esc(C.currentEra(game).toUpperCase()) + '</div><h1>' + heading + '</h1><div class="stage-subtitle">' + sub + '</div></div>' +
       '<div class="map-toolbar"><button class="btn primary small" data-action="end-turn">Завершить ход ›</button><button class="map-tool" data-action="save-export">⇧</button><button class="map-tool" data-action="settings">⚙</button></div></div>' +
       '<div class="map-card"><div class="map-hud"><span class="hud-chip">◈ ' + fmt(game.gold) + '</span><span class="hud-chip">◆ ' + fmt(game.food) + '</span><span class="hud-chip">✦ ' + fmt(game.science) + '</span></div>' +
-      '<div class="map-status">' + game.radius + ' · РАДИУС КАРТЫ</div>' + renderMap() +
+      '<div class="map-status">' + esc(C.currentSeason(game).name.toUpperCase()) + ' · ' + game.radius + ' ГЕКС-РАДИУС</div>' + renderMap() +
       '<div class="map-legend"><span class="legend-item"><i class="legend-dot" style="background:#d9b36b"></i> Аурелия</span><span class="legend-item"><i class="legend-dot" style="background:#73b7bd"></i> Вестмарк</span><span class="legend-item"><i class="legend-dot" style="background:#8eb77a"></i> Сильванор</span><span class="legend-item"><i class="legend-dot" style="background:#c97862"></i> Кара-Джар</span></div></div>' +
       (panel==="map"?renderActionStrip(): '<div class="action-strip"><div class="selected-info"><div class="selected-kicker">Кампания</div><div class="selected-title">' + heading + '</div><div class="selected-desc">Управляй своей державой, затем возвращайся к карте для приказов.</div></div><div class="action-buttons">' + btn("Вернуться к карте","tab:map","primary") + btn("Завершить ход","end-turn") + '</div></div>') +
       '<div class="app-footer">EMPIRE: RISE · ОФЛАЙН-СТРАТЕГИЯ · СОХРАНЕНИЕ НА ЭТОМ УСТРОЙСТВЕ</div></section>' +
@@ -489,7 +490,8 @@
   function renderMenu() {
     const saved=load();
     return '<div class="modal-scrim"><section class="modal"><div class="modal-brand"><div class="modal-seal">♜</div><h1>EMPIRE<span>RISE</span></h1><div class="modal-tagline">СТРОЙ · ИССЛЕДУЙ · ПРАВЬ</div></div>' +
-      '<p style="text-align:center">Создай империю, исследуй забытые земли, заключай союзы и выбери путь к величию. Мир меняется с каждым новым походом.</p>' +
+      '<div class="modal-atlas" aria-hidden="true"><svg viewBox="0 0 640 190" role="presentation" focusable="false"><defs><linearGradient id="atlasSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5a45c" stop-opacity=".85"/><stop offset="1" stop-color="#203b3a" stop-opacity=".15"/></linearGradient><linearGradient id="atlasRiver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ad0c9"/><stop offset="1" stop-color="#3d7c83"/></linearGradient></defs><rect width="640" height="190" rx="18" fill="url(#atlasSky)"/><circle cx="488" cy="43" r="22" fill="#f3d28a" opacity=".85"/><path d="M0 128 90 40 150 102 230 26 315 112 392 51 480 118 565 58 640 124V190H0Z" fill="#738d7a"/><path d="m0 146 104-50 67 36 83-55 86 66 78-38 91 42 79-43 52 26v66H0Z" fill="#315744"/><path d="M292 190c-9-24 34-28 15-54-16-22-13-32 10-48 18-13 9-25-3-37 38 14 51 36 33 60-13 18-28 27-9 43 23 19 14 24 6 36Z" fill="url(#atlasRiver)" opacity=".95"/><path d="M214 135 256 84 297 135Z" fill="#e1d3b2"/><path d="M242 135V108h30v27m-22-1v-12h14v12" fill="#c18d4e"/><path d="M420 145v-48l24-24 24 24v48Z" fill="#b98346"/><path d="M432 145v-28h24v28m-15-28v-18h7v18" fill="#e1cb9f"/><path d="M45 155q12-43 25-8 12-36 25 8m430 0q13-49 27-8 14-38 29 8" fill="none" stroke="#1b4636" stroke-width="15" stroke-linecap="round"/><path d="M15 174H625" stroke="#d6b36f" stroke-opacity=".65"/><path d="M10 10h620v170H10Z" fill="none" stroke="#e0bf7a" stroke-opacity=".55" stroke-width="2"/></svg></div>' +
+      '<p class="menu-intro">Создай империю, исследуй забытые земли, заключай союзы и выбери путь к величию. Мир меняется с каждым новым походом.</p>' +
       '<div class="modal-buttons"><button class="btn primary" data-action="new-game">Новая империя</button>' +
       (saved?'<button class="btn" data-action="continue">Продолжить</button>':"") + '</div>' +
       '<div class="install-hint">На iPhone: открой страницу в Safari → «Поделиться» → «На экран Домой». После первого открытия игра сможет работать офлайн.</div>' +
