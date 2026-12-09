@@ -21,7 +21,7 @@ An original, offline-first, turn-based civilization strategy game for Android ph
 - Windows, macOS and Linux desktop builds powered by Electron, with keyboard movement and turn controls.
 - Offline play; no account, ads, analytics or network permission.
 
-## Four-language architecture
+## Implementation architecture
 
 - **Kotlin** — Android UI, game loop, nation simulation, diplomacy, campaign state and persistence.
 - **C++17 / Android NDK / JNI** — deterministic axial-hex distance and seeded map helpers. Kotlin fallback is retained.

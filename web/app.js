@@ -43,7 +43,7 @@
     toastMessage = text;
     const node = document.querySelector(".toast");
     if (node) {
-      node.textContent = text;
+      node.textContent = I18n ? I18n.translateText(text, language) : text;
       node.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(function () { node.classList.remove("show"); }, 2400);
@@ -694,5 +694,11 @@
     }
   });
 
+  window.EmpireDesktop = {
+    newCampaign: function () { game = null; panel = "setup"; setupRadius = 5; setupDifficulty = 1; render(); refreshSetupLabels(); },
+    endTurn: function () { if (!game) return; const result = C.endTurn(game); if (!result.ok) message(result.message); save(); render(); },
+    exportSave: function () { if (game) exportSave(); },
+    openSettings: function () { showSettings = true; render(); }
+  };
   render();
 })();

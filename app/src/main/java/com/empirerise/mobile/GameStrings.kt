@@ -343,7 +343,14 @@ internal object GameStrings {
         }
         var result = source
         for ((key, value) in dictionary.sortedByDescending { it.first.length }) {
-            val pattern = Regex(Regex.escape(key), RegexOption.IGNORE_CASE)
+            val escaped = Regex.escape(key)
+            val wordStart = key.firstOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
+            val wordEnd = key.lastOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
+            val pattern = Regex(
+                (if (wordStart) "(?<![А-Яа-яЁё])" else "") + escaped +
+                    (if (wordEnd) "(?![А-Яа-яЁё])" else ""),
+                RegexOption.IGNORE_CASE
+            )
             result = pattern.replace(result) { match ->
                 val found = match.value
                 when {

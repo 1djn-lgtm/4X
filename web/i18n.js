@@ -302,6 +302,73 @@
     ["Выбери отряд или клетку на карте.","Select a unit or tile on the map.","在地图上选择部队或地块。"],
     ["Всё технологии изучены","All technologies researched","所有科技均已研究"],
     ["Все технологии изучены","All technologies researched","所有科技均已研究"]
+    ["Союз вольных городов","Free Cities League","自由城邦联盟"],
+    ["Лесное королевство","Sylvan Kingdom","森林王国"],
+    ["Купеческая лига","Merchant League","商人联盟"],
+    ["Степная держава","Steppe Empire","草原帝国"],
+    ["Лесопилка","Lumber Mill","伐木场"],
+    ["Северин","Severin","北境城"],
+    ["Златоград","Golden City","金城"],
+    ["Белогорск","Belogorsk","白山城"],
+    ["Элленвуд","Ellenwood","艾伦伍德"],
+    ["Порт Вест","Westport","西港"],
+    ["Кара-Кала","Kara-Kala","卡拉卡拉"],
+    ["Хрустальная роща","Crystal Grove","水晶树林"],
+    ["Пять законов молодого государства","Five laws of a young empire","年轻帝国的五条法则"],
+    ["Пятнадцать открытий в четырёх эпохах","Fifteen discoveries across four eras","四个时代的十五项科技"],
+    ["Тактическая и экономическая информация","Tactical and economic information","战术与经济信息"],
+    ["История и цели твоей цивилизации","Your civilization's history and goals","文明历史与目标"],
+    ["Сведения о выбранном отряде","Selected unit details","所选部队信息"],
+    ["Выбери отряд или клетку на карте.","Select a unit or tile on the map.","在地图上选择部队或地块。"],
+    ["Выбери соседнюю открытую клетку.","Choose an adjacent revealed tile.","选择相邻的已探索地块。"],
+    ["Экспедиция началась. Основывай города и исследуй карту.","The expedition has begun. Found cities and explore the map.","远征开始。建立城市并探索地图。"],
+    ["Победа достигнута: ","Victory achieved: ","已取得胜利："],
+    ["Открывает акведуки и крепостные стены","Unlocks aqueducts and city walls","解锁渡槽和城墙"],
+    ["Открывает торговые обозы и дороги","Unlocks trade caravans and roads","解锁商队与道路"],
+    ["Открывает морскую торговлю","Unlocks sea trade","解锁海上贸易"],
+    ["Открывает копейщиков и оружейные","Unlocks spearmen and armouries","解锁长矛兵和军械库"],
+    ["Открывает мушкетёров и артиллерию","Unlocks musketeers and artillery","解锁火枪手和火炮"],
+    ["Открывает амбары и хранение зерна","Unlocks granaries and grain storage","解锁粮仓和谷物储存"],
+    ["Новые отряды начинают с бонусом опыта","New units start with bonus experience","新部队获得初始经验加成"],
+    ["Ключ к научной победе","Key to scientific victory","科学胜利的关键"],
+    ["Усиливает инженерию и осадные машины","Improves engineering and siege engines","强化工程学与攻城器械"],
+    ["Усиливает производство городов","Improves city production","提高城市生产力"],
+    ["+1 еды с каждого города","+1 food from each city","每座城市 +1 粮食"],
+    ["+1 науки с каждого города","+1 science from each city","每座城市 +1 科学"],
+    ["+2 золота с каждого города","+2 gold from each city","每座城市 +2 金币"],
+    ["+3 золота с каждого города","+3 gold from each city","每座城市 +3 金币"],
+    ["+2 науки с каждого города","+2 science from each city","每座城市 +2 科学"],
+    ["+3 культуры с каждого города","+3 culture from each city","每座城市 +3 文化"],
+    ["+4 золота за ход","+4 gold per turn","+4 金币/回合"],
+    ["+2 еды за ход","+2 food per turn","+2 粮食/回合"],
+    ["+3 науки за ход","+3 science per turn","+3 科学/回合"],
+    ["+6 науки за ход","+6 science per turn","+6 科学/回合"],
+    ["+3 золота и +2 еды за ход","+3 gold and +2 food per turn","+3 金币和 +2 粮食/回合"],
+    ["+4 к обороне города","+4 city defence","+4 城市防御"],
+    ["+3 культуры за ход","+3 culture per turn","+3 文化/回合"],
+    ["Население города ","City population ","城市人口 "],
+    [" построено."," built."," 已建造。"],
+    [" выросло до "," grew to "," 增长至 "],
+    ["Открытая территория","Open terrain","开阔地形"],
+    ["Чудо природы","Natural wonder","自然奇观"],
+    ["Неизведанная территория","Undiscovered territory","未探索区域"],
+    ["Сначала объяви войну этой державе.","Declare war on this nation first.","请先向该国宣战。"],
+    ["Сначала изучи предыдущие технологии.","Research the prerequisite technologies first.","请先研究前置科技。"],
+    ["Город нельзя основать на этой клетке.","A city cannot be founded on this tile.","无法在此地块建立城市。"],
+    ["Такое улучшение нельзя построить на этой клетке.","This improvement cannot be built on this tile.","无法在此地块建造该改良设施。"],
+    ["Нужны дружба, торговля и пакт о ненападении.","Requires friendship, trade and a non-aggression pact.","需要友好关系、贸易协议和互不侵犯条约。"],
+    ["Торговля невозможна сейчас.","Trade is unavailable right now.","当前无法进行贸易。"],
+    ["Дипломат недоступен.","Diplomatic action unavailable.","外交行动不可用。"],
+    ["Сохранение несовместимо.","Save is incompatible.","存档不兼容。"],
+    ["Отряд перемещён.","Unit moved.","部队已移动。"],
+    ["Новый ход начался.","A new turn has begun.","新回合开始。"],
+    ["Война","War","战争"],
+    ["Дружба","Friendship","友好"],
+    ["Тёплые отношения","Warm relations","友好关系"],
+    ["Нейтралитет","Neutrality","中立"],
+    ["Напряжение","Tension","紧张"],
+    ["Вражда","Hostility","敌对"],
+    ["Союз","Alliance","联盟"]
   ];
 
   const locales = { ru: 0, en: 1, "zh-CN": 2 };
@@ -316,7 +383,11 @@
       const source = entry[0];
       const target = entry[locale];
       if (!source || !target) continue;
-      const pattern = new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+      const escaped = source.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\      const pattern = new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");");
+      const wordStart = /^[А-Яа-яЁё]/.test(source);
+      const wordEnd = /[А-Яа-яЁё]$/.test(source);
+      const pattern = new RegExp((wordStart ? "(?<![А-Яа-яЁё])" : "") + escaped +
+        (wordEnd ? "(?![А-Яа-яЁё])" : ""), "giu");
       result = result.replace(pattern, match => {
         if (match === match.toUpperCase()) return target.toLocaleUpperCase(locale === 1 ? "en-US" : "zh-CN");
         if (match[0] && match[0] === match[0].toLocaleUpperCase("ru-RU")) {

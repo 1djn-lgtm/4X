@@ -4,10 +4,10 @@ const { pathToFileURL } = require("node:url");
 
 let mainWindow;
 
-function clickRenderer(selector) {
+function callRenderer(action) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.executeJavaScript(
-    'document.querySelector(' + JSON.stringify(selector) + ')?.click();'
+    'window.EmpireDesktop?.' + action + '?.();'
   ).catch(() => {});
 }
 
@@ -16,11 +16,11 @@ function createMenu() {
     {
       label: "Game",
       submenu: [
-        { label: "New campaign", accelerator: "CmdOrCtrl+N", click: () => clickRenderer('[data-action="new-game"]') },
-        { label: "End turn", accelerator: "CmdOrCtrl+Enter", click: () => clickRenderer('[data-action="end-turn"]') },
+        { label: "New campaign", accelerator: "CmdOrCtrl+N", click: () => callRenderer("newCampaign") },
+        { label: "End turn", accelerator: "CmdOrCtrl+Enter", click: () => callRenderer("endTurn") },
         { type: "separator" },
-        { label: "Export save", accelerator: "CmdOrCtrl+E", click: () => clickRenderer('[data-action="save-export"]') },
-        { label: "Settings", accelerator: "CmdOrCtrl+,", click: () => clickRenderer('[data-action="settings"]') },
+        { label: "Export save", accelerator: "CmdOrCtrl+E", click: () => callRenderer("exportSave") },
+        { label: "Settings", accelerator: "CmdOrCtrl+,", click: () => callRenderer("openSettings") },
         { type: "separator" },
         { role: "quit" }
       ]
