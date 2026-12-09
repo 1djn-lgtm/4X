@@ -207,6 +207,9 @@ func _run_tests() -> void:
     _check(migrated_game.factions.size() == 3 and migrated_game.owned_cities("karajar").is_empty() and
         migrated_game.owned_units("karajar").is_empty(),
         "legacy save removes the retired fourth nation and its units")
+    _check(migrated_game._faction("player").get("trait", "") == "Гражданское равновесие" and
+        migrated_game._faction("sylvanor").get("trait_effect", "") == "+1 производство в городах у леса",
+        "legacy saves receive the new nation trait metadata")
 
     var save_game = StateScript.new()
     save_game.new_campaign(5, 1, 914)
