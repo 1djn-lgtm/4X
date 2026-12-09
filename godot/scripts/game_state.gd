@@ -1097,7 +1097,10 @@ func load_campaign() -> bool:
             continue
         var serialized = file.get_as_text()
         file.close()
-        var parsed = JSON.parse_string(serialized)
+        var parser = JSON.new()
+        if parser.parse(serialized) != OK:
+            continue
+        var parsed = parser.data
         if typeof(parsed) == TYPE_DICTIONARY and restore(parsed):
             return true
     return false
