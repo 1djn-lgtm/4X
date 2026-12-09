@@ -3,6 +3,8 @@ extends SceneTree
 const StateScript = preload("res://scripts/game_state.gd")
 const LocalizationScript = preload("res://scripts/localization.gd")
 var loc
+const LocalizationScript = preload("res://scripts/localization.gd")
+var loc
 
 var failures := 0
 var checks := 0
