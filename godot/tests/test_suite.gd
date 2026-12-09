@@ -157,8 +157,21 @@ func _run_tests() -> void:
     _check(combat_game.can_move(2, 1, 0), "military unit can engage an adjacent barbarian")
     _check(combat_game.move_unit(2, 1, 0), "attack through movement resolves")
     _check(combat_game.unit_by_id(2).q == 1 and combat_game.unit_by_id(2).r == 0 and
-        combat_game.unit_at(1, 0).is_empty() == false,
+        combat_game.unit_at(1, 0, "barbarian").is_empty(),
         "victorious attacker occupies the cleared enemy hex")
+
+    var siege_game = StateScript.new()
+    siege_game.new_campaign(5, 1, 915)
+    var westmark = siege_game._faction("westmark")
+    westmark.war = true
+    var westmark_capital = siege_game.cities.filter(func(city): return city.owner == "westmark" and city.capital)[0]
+    var siege_warrior = siege_game.unit_by_id(2)
+    siege_warrior.q = int(westmark_capital.q) - 1
+    siege_warrior.r = int(westmark_capital.r)
+    westmark_capital.defense = 1
+    _check(siege_game.can_siege(2), "warrior can besiege a capital while at war")
+    _check(siege_game.siege_city(2) and westmark_capital.owner == "player",
+        "siege captures a city when its defenses reach zero")
 
     var build_game = StateScript.new()
     build_game.new_campaign(5, 1, 911)
