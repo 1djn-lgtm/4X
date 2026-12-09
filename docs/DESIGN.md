@@ -79,7 +79,7 @@ These values are initial prototype targets, not a final balance. The Python simu
 
 **Milestone 0.4 — world simulation:** biomes, rivers, coastlines, natural wonders, events, campaigns and science/culture/domination victory paths.
 
-**Milestone 0.5 — campaign goals:** three explicit victory paths shared by Android and iPhone, a persistent goal tracker, and automated tests for domination, science and culture wins. Further polish: tutorial, sound layers, statistics and testing on different screen sizes.
+**Milestone 0.5 — campaign goals:** three explicit victory paths, a persistent goal tracker, and automated tests for domination, science and culture wins. Browser/PWA and iPhone-era notes below are historical only; the active release target is Android and desktop.
 
 ## UX principles
 - All primary actions should be reachable with one hand.
@@ -91,7 +91,7 @@ These values are initial prototype targets, not a final balance. The Python simu
 - The game is offline and requests no unnecessary permissions.
 
 
-## iPhone web client design
+## Archived browser client design (legacy only; not an active target)
 
 The PWA follows the same night-slate / old-gold atlas theme but adapts the layout for touch:
 - a compact safe-area-aware top resource strip;
@@ -122,9 +122,9 @@ Safari's Add to Home Screen mode uses the standalone display mode, theme metadat
 Android saves now store the selected victory type. Save format v4 reads earlier Android saves (versions 1–3) without discarding campaign state. The iPhone chronicle displays live progress toward all three conditions.
 
 
-## Godot migration — 0.6
+## Godot migration — 0.6.1
 
-The main client is moving to Godot 4.7.2 stable so Android and desktop can share a scene tree, input layer and campaign model. The previous native Canvas/Kotlin client stays as a compatibility fallback while the new project is validated.
+The main client uses Godot 4.7.2 stable so Android and desktop share a scene tree, input layer and campaign model. The previous native Canvas/Kotlin client stays as a compatibility fallback.
 
 ### Rendering tiers
 - 2D uses a clean atlas treatment: six-sided axial cells, terrain silhouettes, fog-of-war, political borders, resources, city/army tokens and river/wonder details.
@@ -137,7 +137,13 @@ The main client is moving to Godot 4.7.2 stable so Android and desktop can share
 - Android is locked to landscape; the left map region and right contextual command area remain visible at once.
 - Desktop starts at 1280×720 and resizes for windowed or full-screen use.
 - Russian, English and Spanish share a single translation table. Save files store game state, not translated labels.
-- Browser/PWA experiments are archived and no longer part of the target matrix.
+- Browser/PWA experiments are archived and are not active targets.
+
+### Nations and gameplay hardening
+- Exactly three civilizations: Aurelia, Westmark and Sylvanor. Barbarian camps are hostile neutral units, not a fourth nation.
+- Each civilization has a distinct passive trait: Aurelia gains culture from cities; Westmark gains treasury gold; Sylvanor gains production near forests.
+- The technology tree requires prerequisite research. City founding and farm/mine placement validate terrain and proximity. Combat, fortification, sieges and rival military AI are tested.
+- Save files use version 2 with migration from version-1 campaigns, removal of Karajar, validation and backup recovery.
 
 ### Architectural boundary
 `EmpireState` is the authoritative rules model. The 2D and 3D renderers consume the same state and report axial selections back to the same input layer. Changing the graphics mode must not alter simulation rules, map generation or campaign saves.
