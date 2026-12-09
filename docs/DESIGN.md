@@ -120,3 +120,24 @@ Safari's Add to Home Screen mode uses the standalone display mode, theme metadat
 - **Cultural legacy:** accumulate 220 culture while controlling at least three cities.
 
 Android saves now store the selected victory type. Save format v4 reads earlier Android saves (versions 1–3) without discarding campaign state. The iPhone chronicle displays live progress toward all three conditions.
+
+
+## Godot migration — 0.6
+
+The main client is moving to Godot 4.7.2 stable so Android and desktop can share a scene tree, input layer and campaign model. The previous native Canvas/Kotlin client stays as a compatibility fallback while the new project is validated.
+
+### Rendering tiers
+- 2D uses a clean atlas treatment: six-sided axial cells, terrain silhouettes, fog-of-war, political borders, resources, city/army tokens and river/wonder details.
+- 2.5D tilts an orthographic 3D camera over a low-poly hex world.
+- 3D uses a perspective camera, low-poly relief, city keeps, forests and unit markers.
+- Pixel mode renders the map through a reduced-resolution viewport with nearest-neighbour scaling; interface text remains crisp.
+- Low / Medium / High quality profiles adjust mesh density and shadow settings.
+
+### Platforms and usability
+- Android is locked to landscape; the left map region and right contextual command area remain visible at once.
+- Desktop starts at 1280×720 and resizes for windowed or full-screen use.
+- Russian, English and Spanish share a single translation table. Save files store game state, not translated labels.
+- Browser/PWA experiments are archived and no longer part of the target matrix.
+
+### Architectural boundary
+`EmpireState` is the authoritative rules model. The 2D and 3D renderers consume the same state and report axial selections back to the same input layer. Changing the graphics mode must not alter simulation rules, map generation or campaign saves.
