@@ -121,6 +121,8 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         private set
     var victory = false
         private set
+    var victoryType: String? = null
+        private set
     private var nextUnitId = 1
     private var nextCityId = 1
     private var techIndex = 0
@@ -187,10 +189,6 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
         units.remove(settler)
         message = "$name основан! Город приносит ресурсы каждый ход"
         updateVisibility()
-        if (cities.count { it.owner == PLAYER } >= 3) {
-            victory = true
-            message = "Победа! Твоя цивилизация основала три города"
-        }
     }
 
     fun canMove(unit: GameUnit?, target: Hex): Boolean {
@@ -244,10 +242,6 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             target.defense = 3
             rivalById(formerOwner)?.let { it.lastAction = "Город " + target.name + " потерян в результате осады" }
             message = "Город " + target.name + " взят! Теперь он принадлежит тебе"
-            if (playerCities().size >= 3) {
-                victory = true
-                message = "Победа! Твоя держава контролирует три города"
-            }
         } else {
             message = "Осада " + target.name + ": оборона " + target.defense + "/3"
         }
@@ -894,6 +888,46 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
                 }
             }
         }
+        checkVictory()
+    }
+
+    private fun checkVictory() {
+        if (victory) return
+        val cityCount = playerCities().size
+        val capturedCapitals = cities.count { city ->
+            city.owner == PLAYER && rivals.any { it.profile.name == city.name }
+        }
+        val achieved = when {
+            capturedCapitals >= 2 -> "domination"
+            "Астрономия" in technologies && cityCount >= 4 -> "science"
+            culture >= 220 && cityCount >= 3 -> "culture"
+            else -> null
+        }
+        if (achieved != null) {
+            victoryType = achieved
+            victory = true
+            message = when (achieved) {
+                "domination" -> "Победа! Захвачены две вражеские столицы"
+                "science" -> "Победа! Астрономия и четыре города принесли научное превосходство"
+                else -> "Победа! Культурное наследие Аурелии стало величайшим"
+            }
+        }
+    }
+
+    fun victoryTitle(): String = when (victoryType) {
+        "domination" -> "ПОБЕДА · ВОЕННОЕ ДОМИНИРОВАНИЕ"
+        "science" -> "ПОБЕДА · НАУЧНОЕ ПРЕВОСХОДСТВО"
+        "culture" -> "ПОБЕДА · КУЛЬТУРНОЕ НАСЛЕДИЕ"
+        else -> "ИМПЕРИЯ ПРОЦВЕТАЕТ"
+    }
+
+    fun victoryProgress(): String {
+        val cityCount = playerCities().size
+        val capturedCapitals = cities.count { city ->
+            city.owner == PLAYER && rivals.any { it.profile.name == city.name }
+        }
+        val scienceProgress = if ("Астрономия" in technologies) "ГОТОВО" else "${technologies.size}/15"
+        return "ЦЕЛИ: ГОРОДА $cityCount/4 · НАУКА $scienceProgress · КУЛЬТУРА ${culture.coerceAtMost(220)}/220 · СТОЛИЦЫ $capturedCapitals/2"
     }
 
     fun score(): Int = playerCities().size * 100 + units.count { it.owner == PLAYER } * 15 + technologies.size * 25 + culture + turn * 2
@@ -907,9 +941,9 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
 
     fun toSaveJson(): String {
         val root = JSONObject()
-            .put("version", 3).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
+            .put("version", 4).put("radius", radius).put("difficulty", difficulty).put("seed", seed)
             .put("turn", turn).put("gold", gold).put("food", food).put("science", science)
-            .put("culture", culture).put("victory", victory).put("message", message)
+            .put("culture", culture).put("victory", victory).put("victoryType", victoryType ?: "").put("message", message)
         val tileArray = JSONArray()
         tiles.forEach { tile ->
             tileArray.put(JSONObject().put("q", tile.hex.q).put("r", tile.hex.r)
@@ -949,7 +983,7 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
     fun restoreSave(raw: String): Boolean {
         return try {
             val root = JSONObject(raw)
-            if (root.optInt("version", 0) !in 1..3) return false
+            if (root.optInt("version", 0) !in 1..4) return false
             val tileArray = root.optJSONArray("tiles") ?: JSONArray()
             for (i in 0 until tileArray.length()) {
                 val item = tileArray.getJSONObject(i)
@@ -991,6 +1025,8 @@ internal class GameEngine(val radius: Int = 4, val difficulty: Int = 1, val seed
             val wonderArray = root.optJSONArray("discoveredWonders") ?: JSONArray()
             for (i in 0 until wonderArray.length()) discoveredWonders += wonderArray.getString(i)
             victory = root.optBoolean("victory", false)
+            val restoredVictoryType = root.optString("victoryType", "")
+            victoryType = if (restoredVictoryType.isBlank()) null else restoredVictoryType
             message = root.optString("message", "Партия загружена")
             nextUnitId = (units.maxOfOrNull { it.id } ?: 0) + 1
             nextCityId = (cities.maxOfOrNull { it.id } ?: 0) + 1
@@ -1364,7 +1400,7 @@ private class CivilizationView(context: Context) : View(context) {
     private fun drawCodex(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
         drawText(canvas, "ЛЕТОПИСЬ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
-        drawText(canvas, "Пять законов молодого государства", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
+        drawText(canvas, "Три пути к победе и правила державы", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
         val panel = RectF(18f, 105f, w - 18f, h - 140f)
         drawRound(canvas, panel, 14f, Color.rgb(27, 41, 47))
         canvas.drawRoundRect(panel, 14f, 14f, panelStroke)
@@ -1374,7 +1410,7 @@ private class CivilizationView(context: Context) : View(context) {
             "03 · АРМИЯ И ОСАДЫ" to "Воины сражаются с варварами и армиями соперников. Во время войны осаждай вражеские города и захватывай их.",
             "04 · ДИПЛОМАТИЯ" to "Заключай торговые договоры, ненападение и союзы. Подарки улучшают отношения. Кара-Джар опаснее других держав.",
             "05 · ТЕХНОЛОГИИ" to "Пятнадцать открытий дают бонусы: бронза усиливает воинов, инженерия улучшает шахты, астрономия расширяет обзор.",
-            "06 · ПОБЕДА" to "Развивай экономику, расширяй границы и захватывай города. Три города под твоим контролем — первая цель."
+            "06 · ТРИ ПУТИ К ПОБЕДЕ" to "Военное доминирование: захвати две вражеские столицы. Научное превосходство: открой астрономию и контролируй четыре города. Культурное наследие: набери 220 культуры и удерживай три города."
         )
         var y = panel.top + 24f
         sections.forEach { section ->
@@ -1790,7 +1826,8 @@ private class CivilizationView(context: Context) : View(context) {
         }
         drawText(canvas, title, rect.left + 13f, rect.top + 27f, 13f, Color.rgb(245, 240, 226), true)
         drawText(canvas, subtitle, rect.left + 13f, rect.top + 49f, 9f, Color.rgb(159, 176, 178), false)
-        drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 11f, 8f, Color.rgb(215, 181, 111), true)
+        drawText(canvas, game.victoryProgress(), rect.left + 13f, rect.top + 63f, 5.8f, Color.rgb(190, 170, 128), false)
+        drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 7f, 7.5f, Color.rgb(215, 181, 111), true)
     }
 
     private fun drawActionButtons(canvas: Canvas, w: Float) {
@@ -1852,8 +1889,8 @@ private class CivilizationView(context: Context) : View(context) {
     private fun drawEndTurn(canvas: Canvas, w: Float, h: Float) {
         endTurnRect = RectF(14f, h - 65f, w - 14f, h - 10f)
         drawRound(canvas, endTurnRect, 13f, if (game.victory) Color.rgb(116, 105, 62) else Color.rgb(197, 149, 70))
-        drawCentered(canvas, if (game.victory) "ИМПЕРИЯ ПРОЦВЕТАЕТ" else "ЗАВЕРШИТЬ ХОД   ›", endTurnRect.centerX(), endTurnRect.centerY() + 4f,
-            13f, Color.rgb(31, 39, 39), true)
+        drawCentered(canvas, if (game.victory) game.victoryTitle() else "ЗАВЕРШИТЬ ХОД   ›", endTurnRect.centerX(), endTurnRect.centerY() + 4f,
+            if (game.victory) 9.5f else 13f, Color.rgb(31, 39, 39), true)
         val research = game.nextTechnology()
         drawText(canvas, "НАУКА: $research", 18f, h - 72f, 7f, Color.rgb(135, 157, 159), false)
     }
