@@ -205,6 +205,10 @@
       } else {
         cells += terrainDetails(tile,x,y,size);
         if (fog) cells += '<polygon points="' + hexPolygon(x,y,size-1) + '" fill="#0b171a" opacity=".48"/>';
+        if (actual && tile.camp) {
+          cells += '<circle cx="' + x + '" cy="' + (y-size*.34) + '" r="' + (size*.27) + '" fill="#241b18" stroke="#d88e6e" stroke-width="1.5"/>';
+          cells += svgText(x,y-size*.29,"☠","hex-label",size*.32);
+        }
         if (actual && tile.river) cells += '<path d="M' + (x-size*.22) + " " + (y-size*.4) + " q" + (size*.18) + " " + (size*.35) + " 0 " + (size*.55) +
           '" stroke="#a7d6d3" stroke-width="2" fill="none" stroke-opacity=".75"/>';
         if (actual && tile.resource) {
@@ -276,7 +280,8 @@
       } else buttons += '<span class="badge red">Город соперника</span>';
     } else if (tile) {
       title = C.TERRAIN[tile.terrain].name;
-      desc = (tile.resource ? "Ресурс: " + C.resourceName(tile.resource) + " · " : "") +
+      desc = (tile.camp ? "Лагерь варваров · " : "") +
+        (tile.resource ? "Ресурс: " + C.resourceName(tile.resource) + " · " : "") +
         (tile.wonder ? "Чудо природы: " + tile.wonder + " · " : "") +
         (tile.river ? "У реки · " : "") +
         (tile.improvement ? "Улучшение: " + tile.improvement : "Выбери подходящее улучшение или отправь отряд.");

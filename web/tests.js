@@ -20,6 +20,13 @@ run("standard map has 91 hexes and four nations", function () {
   assert.equal(game.units.filter(u => u.owner === "player").length, 2);
 });
 
+
+run("frontier includes neutral barbarian camps", function () {
+  const game = Core.createGame({ radius: 5, difficulty: 1, seed: 777 });
+  assert.ok(game.units.some(u => u.owner === "barbarian"));
+  assert.ok(Object.values(game.tiles).some(t => t.camp));
+});
+
 run("hex distance uses axial coordinates", function () {
   assert.equal(Core.axialDistance({q:0,r:0},{q:3,r:-2}), 3);
   assert.equal(Core.axialDistance({q:-2,r:3},{q:2,r:-1}), 4);

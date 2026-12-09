@@ -134,7 +134,7 @@
         }
         const t = {
           q: q, r: r, terrain: terrain, discovered: distance <= 2, visible: distance <= 2,
-          resource: null, wonder: null, improvement: null, owner: null, river: false
+          resource: null, wonder: null, improvement: null, owner: null, river: false, camp: false
         };
         if (rand(seed, q, r, 31) > .91 && terrain !== "water" && terrain !== "mountain") {
           t.resource = pick(["wheat", "iron", "horses", "gems"], rand(seed, q, r, 32));
@@ -170,6 +170,17 @@
       game.units.push(makeUnit(game, "settler", start.id, start.q, start.r + 1));
     });
     faction(game, "player").capitalId = pCity.id;
+    const campCandidates = Object.values(game.tiles).filter(function (tile) {
+      return axialDistance({q:0,r:0}, tile) >= radius - 1 &&
+        !TERRAIN[tile.terrain].impassable && !tile.owner && !cityAt(game,tile.q,tile.r) &&
+        !unitAt(game,tile.q,tile.r);
+    }).sort(function (a,b) {
+      return rand(seed,a.q,a.r,71) - rand(seed,b.q,b.r,71);
+    });
+    campCandidates.slice(0, Math.min(2, Math.max(1, Math.floor(radius / 3)))).forEach(function (tile) {
+      tile.camp = true;
+      game.units.push(makeUnit(game, "barbarian", "barbarian", tile.q, tile.r));
+    });
     game.selected = { type: "unit", id: 1 };
     updateVision(game);
     log(game, "Экспедиция Аурелии вышла к неизвестным землям.", "gold");
@@ -372,7 +383,8 @@
     if (!canMove(game, unit, q, r)) return { ok: false, message: "Эта клетка недоступна для перемещения." };
     const enemy = unitAt(game, q, r);
     if (enemy && enemy.owner !== unit.owner) {
-      if (!faction(game, unit.owner).atWar) return { ok: false, message: "Сначала объяви войну этой державе." };
+      if (enemy.owner !== "barbarian" && (!faction(game, enemy.owner) || !faction(game, enemy.owner).atWar))
+        return { ok: false, message: "Сначала объяви войну этой державе." };
       combat(game, unit, enemy);
     } else {
       unit.q = q; unit.r = r; unit.moves -= 1; unit.fortified = false;
@@ -672,9 +684,21 @@
     barbarians.forEach(function (unit) {
       const targets = ownedCities(game, "player").concat(ownedUnits(game, "player"));
       if (!targets.length) return;
+      unit.moves = 1;
+      const adjacent = neighbors(unit).map(function (h) { return unitAt(game, h.q, h.r, "player"); }).find(Boolean);
+      if (adjacent) {
+        combat(game, unit, adjacent);
+        return;
+      }
       const target = targets.sort(function (a, b) { return axialDistance(unit, a) - axialDistance(unit, b); })[0];
+      const city = ownedCities(game, "player").find(function (c) { return axialDistance(unit, c) === 1; });
+      if (city) {
+        city.defense = Math.max(0, city.defense - 1);
+        log(game, "Варвары осаждают город " + city.name + ".", "combat");
+        return;
+      }
       const step = aiPathStep(game, unit, target);
-      if (step) { unit.q = step.q; unit.r = step.r; }
+      if (step) { unit.q = step.q; unit.r = step.r; unit.moves = 0; }
     });
   }
 
