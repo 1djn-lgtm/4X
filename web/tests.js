@@ -218,5 +218,7 @@ run("three-language localization covers common interface labels", function () {
   assert.equal(I18n.translateText("НАСТРОЙКИ", "zh-CN"), "设置");
   assert.equal(I18n.translateText("Весна", "en"), "Spring");
   assert.equal(I18n.translateText("Весна", "zh-CN"), "春季");
+  assert.equal(I18n.translateText("Союз вольных городов", "en"), "Free Cities League");
+  assert.equal(I18n.translateText("Союз вольных городов", "zh-CN"), "自由城邦联盟");
   assert.equal(I18n.translateText("Настройки", "ru"), "Настройки");
 });
