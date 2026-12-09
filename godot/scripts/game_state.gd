@@ -580,6 +580,11 @@ func end_turn() -> void:
                 if tile.improvement=="farm": food+=1
                 elif tile.improvement=="mine": gold+=1
         _advance_city_production(city)
+    for rival_faction in factions:
+        if rival_faction.id == "player": continue
+        for rival_city in cities:
+            if rival_city.owner == rival_faction.id:
+                _advance_city_production(rival_city)
     if population>0 and food>=population*12:
         food-=population*12
         for city in owned:
@@ -703,6 +708,16 @@ func _update_rivals() -> void:
                 faction.gold -= 45
                 units.append(_new_unit("settler", faction.id, spawn.q, spawn.r, 2))
                 _log(faction.name + " собрал отряд поселенцев")
+
+        var active_settlers := 0
+        for rival_unit in owned_units(faction.id):
+            if rival_unit.type == "settler": active_settlers += 1
+        for rival_city in rival_cities:
+            if str(rival_city.production) == "":
+                if rival_cities.size() < 3 and active_settlers == 0:
+                    rival_city.production = "settler"
+                else:
+                    rival_city.production = "warrior"
 
         if faction.aggression>=75 and not faction.war and faction.alliance==0 and faction.peace==0 and turn%7==0 and faction.relation < -55 and owned_units(faction.id).size() >= 2:
             faction.war=true
