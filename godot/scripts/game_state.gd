@@ -145,6 +145,7 @@ func _generate_map() -> void:
             })
     for safe in [Vector2i(0,0),Vector2i(0,1),Vector2i(1,0),Vector2i(-1,0),Vector2i(1,-1),Vector2i(-1,1)]:
         _set_safe_tile(safe.x, safe.y)
+    _set_safe_tile(0, -radius)
     var camp_tile = get_tile(0, -radius)
     if not camp_tile.is_empty():
         camp_tile.camp = true
