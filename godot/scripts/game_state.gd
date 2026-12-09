@@ -980,7 +980,10 @@ func restore(data: Dictionary) -> bool:
         if typeof(city) != TYPE_DICTIONARY or not city.has("id") or not city.has("owner") or not city.has("q") or not city.has("r"):
             return false
     for unit in raw_units:
-        if typeof(unit) != TYPE_DICTIONARY or not unit.has("id") or not unit.has("owner") or not unit.has("type"):
+        if typeof(unit) != TYPE_DICTIONARY or not unit.has("id") or not unit.has("owner") or not unit.has("type") or not unit.has("q") or not unit.has("r"):
+            return false
+    for faction in raw_factions:
+        if typeof(faction) != TYPE_DICTIONARY or not faction.has("id"):
             return false
 
     var allowed_owners = ["player", "westmark", "sylvanor", "barbarian"]
