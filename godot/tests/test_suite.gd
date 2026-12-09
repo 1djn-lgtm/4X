@@ -227,9 +227,6 @@ func _run_tests() -> void:
         "serialized campaign restores with the expected treasury")
     var save_loaded = StateScript.new()
     var load_ok = save_loaded.load_campaign()
-    print("SAVE_DIAGNOSTIC exists=" + str(saved_file_exists) + " length=" + str(saved_text.length()) +
-        " direct_restore=" + str(direct_restore_ok) + " load_api=" + str(load_ok) +
-        " restored_gold=" + str(save_loaded.gold) + " expected_gold=" + str(save_game.gold))
     _check(load_ok and save_loaded.gold == save_game.gold,
         "saved campaign can be loaded after replacement")
     var current_save = FileAccess.open("user://empire-rise-campaign.json", FileAccess.WRITE)
