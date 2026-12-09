@@ -213,8 +213,24 @@ func _run_tests() -> void:
     _check(save_game.save_campaign(), "campaign saves successfully using temporary file")
     save_game.gold += 10
     _check(save_game.save_campaign(), "existing save is replaced safely with a backup")
+    var saved_file_exists = FileAccess.file_exists("user://empire-rise-campaign.json")
+    var saved_file = FileAccess.open("user://empire-rise-campaign.json", FileAccess.READ) if saved_file_exists else null
+    var saved_text = saved_file.get_as_text() if saved_file != null else ""
+    if saved_file != null:
+        saved_file.close()
+    var saved_payload = JSON.parse_string(saved_text)
+    _check(saved_file_exists and typeof(saved_payload) == TYPE_DICTIONARY,
+        "campaign save exists and contains valid JSON")
+    var direct_loaded = StateScript.new()
+    var direct_restore_ok = typeof(saved_payload) == TYPE_DICTIONARY and direct_loaded.restore(saved_payload)
+    _check(direct_restore_ok and direct_loaded.gold == save_game.gold,
+        "serialized campaign restores with the expected treasury")
     var save_loaded = StateScript.new()
-    _check(save_loaded.load_campaign() and save_loaded.gold == save_game.gold,
+    var load_ok = save_loaded.load_campaign()
+    print("SAVE_DIAGNOSTIC exists=" + str(saved_file_exists) + " length=" + str(saved_text.length()) +
+        " direct_restore=" + str(direct_restore_ok) + " load_api=" + str(load_ok) +
+        " restored_gold=" + str(save_loaded.gold) + " expected_gold=" + str(save_game.gold))
+    _check(load_ok and save_loaded.gold == save_game.gold,
         "saved campaign can be loaded after replacement")
 
     loc.language = "en"
