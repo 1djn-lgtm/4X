@@ -88,6 +88,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install Android export platform and build tools
         shell: bash
@@ -156,6 +158,9 @@ jobs:
 
       - name: Import project with export templates
         run: "$GODOT_BIN --headless --editor --path godot --quit"
+
+      - name: Prepare export directory
+        run: mkdir -p "$GITHUB_WORKSPACE/build"
 
       - name: Export Android APK
         run: "$GODOT_BIN --headless --path godot --export-debug Android $GITHUB_WORKSPACE/build/Empire-Rise-0.6.0.apk"
