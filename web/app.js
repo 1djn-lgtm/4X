@@ -447,10 +447,22 @@
   }
 
   function renderJournal() {
-    return panelHeader("Летопись","История твоей цивилизации") +
+    const cities = C.ownedCities(game, "player").length;
+    const capturedCapitals = game.factions.filter(function(faction) {
+      return faction.id !== "player" && game.cities.some(function(city) {
+        return city.id === faction.capitalId && city.owner === "player";
+      });
+    }).length;
+    const scienceProgress = game.researched.includes("astronomy") ? "Астрономия открыта" :
+      "Технологии " + game.researched.length + "/" + C.TECHS.length;
+    return panelHeader("Летопись","История и цели твоей цивилизации") +
       '<div class="pane-content"><div class="card">' + statRow("Текущий ход",game.turn) +
       statRow("Очки империи",game.cities.length*100+game.units.length*18+game.researched.length*26+game.culture) +
       statRow("Держав в мире",game.factions.length) + '</div>' +
+      '<div class="card"><div class="card-title">Пути к победе</div><div class="card-subtitle">Три направления к величию — выбери своё.</div>' +
+      statRow("Доминирование",capturedCapitals + "/2 столицы") +
+      statRow("Наука",scienceProgress + " · города " + cities + "/4") +
+      statRow("Культура",fmt(Math.min(220,game.culture)) + "/220 · города " + cities + "/3") + '</div>' +
       (game.worldEvent ? '<div class="world-event-card"><div class="eyebrow">СОБЫТИЕ МИРА · ХОД ' + fmt(game.worldEvent.turn) + '</div><strong>' + esc(game.worldEvent.title) + '</strong><p>' + esc(game.worldEvent.text) + '</p></div>' : '') +
       game.events.map(function(event){
         return '<div class="event-item ' + esc(event.tone) + '"><div class="event-turn">ХОД ' + event.turn + '</div><div class="event-text">' + esc(event.text) + '</div></div>';
