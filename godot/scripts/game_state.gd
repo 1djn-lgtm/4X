@@ -764,14 +764,30 @@ func _update_barbarians() -> void:
     for barbarian in units.duplicate():
         if barbarian.owner != "barbarian":
             continue
-        var closest = {}
-        var best = 999
+        var closest := {}
+        var best := 999
+        var target_is_city := false
         for player_unit in owned_units():
             var dist = axial_distance(barbarian.q, barbarian.r, player_unit.q, player_unit.r)
             if dist < best:
                 best = dist
                 closest = player_unit
-        if not closest.is_empty() and best == 1:
+                target_is_city = false
+        # Barbarians must remain a threat even after the player loses every field unit.
+        for player_city in owned_cities():
+            var city_dist = axial_distance(barbarian.q, barbarian.r, player_city.q, player_city.r)
+            if city_dist < best:
+                best = city_dist
+                closest = player_city
+                target_is_city = true
+        if closest.is_empty():
+            continue
+        if best == 1 and target_is_city:
+            closest.defense = maxi(0, int(closest.defense) - 1)
+            message = "Варвары осаждают город " + str(closest.name)
+            _log(message)
+            continue
+        if best == 1:
             var damage = 1 if not bool(closest.get("fortified", false)) else 0
             if damage > 0:
                 closest.hp = maxi(0, int(closest.hp) - damage)
@@ -781,11 +797,10 @@ func _update_barbarians() -> void:
                     message = "Варвары уничтожили твой отряд"
                     _log(message)
             continue
-        if not closest.is_empty():
-            var step = _nearest_open_step(barbarian.q, barbarian.r, closest.q, closest.r)
-            if not step.is_empty():
-                barbarian.q = step.q
-                barbarian.r = step.r
+        var step = _nearest_open_step(barbarian.q, barbarian.r, int(closest.q), int(closest.r))
+        if not step.is_empty():
+            barbarian.q = step.q
+            barbarian.r = step.r
 
 func _nearest_open_step(q: int, r: int, target_q: int, target_r: int) -> Dictionary:
     var best_step={}
@@ -856,11 +871,21 @@ func _update_rivals() -> void:
                 else:
                     rival_city.production = "warrior"
 
-        if faction.aggression>=75 and not faction.war and faction.alliance==0 and faction.peace==0 and turn%7==0 and faction.relation < -55 and owned_units(faction.id).size() >= 2:
-            faction.war=true
-            faction.trade=0
-            faction.relation=-100
-            message=faction.name + " объявил тебе войну!"
+        # Diplomatic pressure rises only when rival settlements approach player borders.
+        var nearest_border := 999
+        for rival_city in rival_cities:
+            for player_city in owned_cities():
+                nearest_border = mini(nearest_border, axial_distance(
+                    int(rival_city.q), int(rival_city.r), int(player_city.q), int(player_city.r)
+                ))
+        if faction.aggression >= 55 and nearest_border <= 3 and not faction.war and faction.alliance == 0 and faction.peace == 0 and turn % 3 == 0:
+            faction.relation = maxi(-100, int(faction.relation) - 2)
+            faction.set("last_action", "Пограничное напряжение растёт")
+        if faction.aggression >= 55 and not faction.war and faction.alliance == 0 and faction.peace == 0 and turn % 7 == 0 and faction.relation < -55 and owned_units(str(faction.id)).size() >= 2:
+            faction.war = true
+            faction.trade = 0
+            faction.relation = -100
+            message = faction.name + " объявил тебе войну!"
             _log(message)
 
 func _update_rival_military() -> void:
@@ -1032,9 +1057,100 @@ func restore(data: Dictionary) -> bool:
         if typeof(faction) != TYPE_DICTIONARY or not faction.has("id"):
             return false
 
+    # Validate the complete candidate save before changing the active campaign.
+    # Karajar is accepted only as a legacy v1/v2 owner and is removed below.
+    var candidate_radius := clampi(int(data.get("radius", 5)), 3, 6)
+    var required_factions := ["player", "westmark", "sylvanor"]
+    var faction_ids: Array = []
+    for faction_data in raw_factions:
+        var faction_id := str(faction_data.get("id", ""))
+        if faction_id == "karajar":
+            continue
+        if faction_id not in required_factions or faction_ids.has(faction_id):
+            return false
+        if str(faction_data.get("name", "")).strip_edges().is_empty():
+            return false
+        faction_ids.append(faction_id)
+    if faction_ids.size() != required_factions.size():
+        return false
+    for required_id in required_factions:
+        if required_id not in faction_ids:
+            return false
+
+    var valid_terrains := ["plains", "forest", "hills", "mountain", "water", "desert", "jungle", "tundra", "marsh"]
+    var valid_resources := ["", "wheat", "iron", "horses", "gems", "fish"]
+    var valid_improvements := ["", "farm", "mine"]
+    var valid_units := ["settler", "warrior", "scout", "archer", "spearman", "barbarian"]
+    var valid_buildings := BUILDINGS.map(func(building): return str(building.id))
+    var valid_tech_ids := TECHS.map(func(tech): return str(tech.id))
+    var seen_tiles := {}
+    for tile_data in raw_tiles:
+        if typeof(tile_data.get("q")) != TYPE_INT or typeof(tile_data.get("r")) != TYPE_INT:
+            return false
+        var tile_q := int(tile_data.q)
+        var tile_r := int(tile_data.r)
+        if axial_distance(tile_q, tile_r, 0, 0) > candidate_radius:
+            return false
+        var tile_key := str(tile_q) + ":" + str(tile_r)
+        if seen_tiles.has(tile_key):
+            return false
+        seen_tiles[tile_key] = true
+        if str(tile_data.get("terrain", "")) not in valid_terrains:
+            return false
+        if str(tile_data.get("resource", "")) not in valid_resources:
+            return false
+        if str(tile_data.get("improvement", "")) not in valid_improvements:
+            return false
+        if str(tile_data.get("owner", "")) not in ["", "player", "westmark", "sylvanor", "barbarian", "karajar"]:
+            return false
+    if seen_tiles.size() != 1 + 3 * candidate_radius * (candidate_radius + 1):
+        return false
+
+    var seen_city_ids := {}
+    for city_data in raw_cities:
+        if typeof(city_data.get("id")) != TYPE_INT or typeof(city_data.get("q")) != TYPE_INT or typeof(city_data.get("r")) != TYPE_INT:
+            return false
+        var city_id := int(city_data.id)
+        var city_key := str(int(city_data.q)) + ":" + str(int(city_data.r))
+        if city_id <= 0 or seen_city_ids.has(city_id) or not seen_tiles.has(city_key):
+            return false
+        seen_city_ids[city_id] = true
+        if str(city_data.get("owner", "")) not in ["player", "westmark", "sylvanor", "karajar"]:
+            return false
+        if typeof(city_data.get("buildings", [])) != TYPE_ARRAY:
+            return false
+        for building_id in city_data.get("buildings", []):
+            if str(building_id) not in valid_buildings:
+                return false
+        if str(city_data.get("focus", "balanced")) not in ["balanced", "food", "production", "gold", "science", "culture"]:
+            return false
+
+    var seen_unit_ids := {}
+    for unit_data in raw_units:
+        if typeof(unit_data.get("id")) != TYPE_INT or typeof(unit_data.get("q")) != TYPE_INT or typeof(unit_data.get("r")) != TYPE_INT:
+            return false
+        var unit_id := int(unit_data.id)
+        var unit_key := str(int(unit_data.q)) + ":" + str(int(unit_data.r))
+        if unit_id <= 0 or seen_unit_ids.has(unit_id) or not seen_tiles.has(unit_key):
+            return false
+        seen_unit_ids[unit_id] = true
+        if str(unit_data.get("owner", "")) not in ["player", "westmark", "sylvanor", "barbarian", "karajar"]:
+            return false
+        if str(unit_data.get("type", "")) not in valid_units:
+            return false
+
+    var seen_technologies := {}
+    for technology_id in raw_technologies:
+        var tech_key := str(technology_id)
+        if typeof(technology_id) != TYPE_STRING or tech_key not in valid_tech_ids or seen_technologies.has(tech_key):
+            return false
+        seen_technologies[tech_key] = true
+    if str(data.get("victory", "")) not in ["", "domination", "science", "culture"]:
+        return false
+
     var allowed_owners = ["player", "westmark", "sylvanor", "barbarian"]
     var allowed_factions = ["player", "westmark", "sylvanor"]
-    radius = clampi(int(data.get("radius", 5)), 3, 6)
+    radius = candidate_radius
     difficulty = clampi(int(data.get("difficulty", 1)), 0, 2)
     seed = int(data.get("seed", 2026))
     turn = maxi(1, int(data.get("turn", 1)))
