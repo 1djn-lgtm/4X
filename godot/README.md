@@ -1,6 +1,6 @@
 # Empire: Rise — Godot edition
 
-**Engine:** Godot 4.7.2 stable · GDScript · GL Compatibility renderer.
+**Build:** 0.6.1 · **Engine:** Godot 4.7.2 stable · GDScript · GL Compatibility renderer.
 
 ## Targets
 
@@ -9,6 +9,14 @@
 - Linux/X11 — 64-bit executable.
 
 The same campaign model powers every target. The iPhone/browser build is not part of this release line.
+
+## Nations
+
+- **Аурелия:** +1 culture per owned city each turn.
+- **Вестмарк:** the merchant AI receives +4 treasury gold each turn and expands more readily.
+- **Сильванор:** cities near forests or jungles gain +1 production per turn.
+
+Barbarian camps are hostile neutral units and do not count as a fourth nation. Old 0.6.0 saves migrate by removing the retired Karajar faction and its units/cities.
 
 ## Graphics profiles
 
@@ -26,7 +34,7 @@ The base language is Russian. English and Spanish are loaded from `localization/
 
 ## Game systems
 
-The campaign model contains procedural axial hex maps, 4 factions, cities, settlers and warriors, barbarian camps, movement, founding, combat, sieges, farms and mines, strategic resources, natural wonders, rivers, four seasons, world events, research, diplomacy, fog of war, AI turns, chronicle, three victory conditions, JSON campaign save/load.
+The campaign model contains procedural axial hex maps and exactly 3 civilizations (Aurelia, Westmark and Sylvanor), each with a distinct passive trait; cities, settlers and military units, barbarian camps, movement, founding, combat, sieges and city capture, terrain-validated farms and mines, strategic resources, natural wonders, rivers, four seasons, world events, a prerequisite-based research tree, diplomacy, enemy military AI, fog of war, chronicle, three victory conditions, validated JSON saves with backup and legacy-save migration.
 
 ## Project map
 
@@ -55,5 +63,7 @@ godot --headless --path . --export-release "Linux/X11" ../build/Empire-Rise.x86_
 Android export requires OpenJDK 17, Android SDK and Godot's matching 4.7.2 export templates. Desktop export requires the matching export templates.
 
 ## Testing
+
+The regression suite includes nation count and legacy-save migration, research prerequisites, combat and capturing, siege resolution, AI warfare, improvement placement, save replacement and localization.
 
 The GitHub Actions workflow downloads the official 4.7.2 stable editor, imports the project, runs the headless test suite and smoke-tests the main scene. The full export job adds Android/Windows/Linux packages after the project parser and game tests are green.
