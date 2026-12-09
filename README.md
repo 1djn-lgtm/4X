@@ -17,7 +17,7 @@ An original, offline-first, turn-based civilization strategy game for Android ph
 - Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
 - Improved Android hex rendering for rivers and wonders, plus cultural resource display.
 - Three localizations across Android and PC: Russian, English and Simplified Chinese.
-- Android is locked to landscape; the map and command panel use a side-by-side layout.
+- Android is locked to landscape; the map and command panel use a side-by-side layout, with compact spacing for short phone screens.
 - Windows (NSIS installer and portable EXE), macOS (DMG) and Linux (AppImage) desktop builds powered by Electron, with keyboard movement and turn controls.
 - Offline play; no account, ads, analytics or network permission.
 
