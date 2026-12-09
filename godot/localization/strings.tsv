@@ -1,0 +1,230 @@
+key	en	es
+Равнина	Plains	Llanura
+Лес	Forest	Bosque
+Холмы	Hills	Colinas
+Горы	Mountains	Montañas
+Вода	Water	Agua
+Пустыня	Desert	Desierto
+Джунгли	Jungle	Selva
+Тундра	Tundra	Tundra
+Болото	Marsh	Pantano
+Поселенец	Settler	Colono
+Воин	Warrior	Guerrero
+Варвар	Barbarian	Bárbaro
+Ферма	Farm	Granja
+Рудник	Mine	Mina
+Земледелие	Agriculture	Agricultura
+Гончарное дело	Pottery	Alfarería
+Письменность	Writing	Escritura
+Обработка бронзы	Bronze Working	Metalurgia del bronce
+Колесо	The Wheel	La rueda
+Валюта	Currency	Moneda
+Архитектура	Architecture	Arquitectura
+Математика	Mathematics	Matemáticas
+Инженерное дело	Engineering	Ingeniería
+Образование	Education	Educación
+Компас	Compass	Brújula
+Банковское дело	Banking	Banca
+Порох	Gunpowder	Pólvora
+Печатный станок	Printing Press	Imprenta
+Астрономия	Astronomy	Astronomía
+Весна	Spring	Primavera
+Лето	Summer	Verano
+Осень	Autumn	Otoño
+Зима	Winter	Invierno
+Древность	Antiquity	Antigüedad
+Классика	Classical Era	Era clásica
+Средневековье	Middle Ages	Edad Media
+Возрождение	Renaissance	Renacimiento
+Новгород	Novgorod	Nóvgorod
+Рассвет	Dawn	Alba
+Златоград	Goldhaven	Ciudad Dorada
+Северин	Severin	Severin
+Аурелия	Aurelia	Aurelia
+Вольный	Liberty	Libertad
+Вестмарк	Westmark	Westmark
+Сильванор	Sylvanor	Silvanor
+Союз вольных городов	League of Free Cities	Liga de Ciudades Libres
+Купеческая лига	Merchant League	Liga Mercantil
+Лесное королевство	Woodland Kingdom	Reino del Bosque
+Созидатели	Builders	Constructores
+Торговцы	Merchants	Comerciantes
+Учёные	Scholars	Eruditos
+Милитаристы	Militarists	Militaristas
+СТРОЙ · ИССЛЕДУЙ · ПРАВЬ	BUILD · EXPLORE · RULE	CONSTRUYE · EXPLORA · GOBIERNA
+НОВАЯ ИМПЕРИЯ	NEW EMPIRE	NUEVO IMPERIO
+ПРОДОЛЖИТЬ ПАРТИЮ	CONTINUE CAMPAIGN	CONTINUAR PARTIDA
+ЛЕТОПИСЬ И ПРАВИЛА	CHRONICLE & RULES	CRÓNICA Y REGLAS
+НАСТРОЙКИ	SETTINGS	AJUSTES
+ВЫЙТИ	EXIT	SALIR
+ОДИНОЧНАЯ СТРАТЕГИЯ · БЕЗ ИНТЕРНЕТА	SINGLE-PLAYER STRATEGY · OFFLINE	ESTRATEGIA EN SOLITARIO · SIN CONEXIÓN
+Выбери поселенца и найди место для столицы	Select your settler and choose a site for your capital	Elige a tu colono y busca un lugar para la capital
+Выбери правила своей кампании	Choose your campaign rules	Elige las reglas de tu campaña
+РАЗМЕР КАРТЫ	MAP SIZE	TAMAÑO DEL MAPA
+МАЛЕНЬКАЯ · 37 ГЕКСОВ	SMALL · 37 HEXES	PEQUEÑO · 37 HEXÁGONOS
+СТАНДАРТНАЯ · 61 ГЕКС	STANDARD · 61 HEXES	ESTÁNDAR · 61 HEXÁGONOS
+БОЛЬШАЯ · 91 ГЕКС	LARGE · 91 HEXES	GRANDE · 91 HEXÁGONOS
+СЛОЖНОСТЬ	DIFFICULTY	DIFICULTAD
+ПОСЕЛЕНЕЦ	SETTLER	COLONO
+СТРАТЕГ	STRATEGIST	ESTRATEGA
+ИМПЕРАТОР	EMPEROR	EMPERADOR
+Больше золота и слабые варвары	More gold and weaker barbarians	Más oro y bárbaros más débiles
+Сбалансированное испытание	Balanced challenge	Desafío equilibrado
+Мало золота и сильные варвары	Less gold and stronger barbarians	Menos oro y bárbaros más fuertes
+МИР ГЕНЕРИРУЕТСЯ ЗАНОВО ДЛЯ КАЖДОЙ ПАРТИИ	A NEW WORLD IS GENERATED FOR EVERY CAMPAIGN	SE GENERA UN MUNDO NUEVO EN CADA PARTIDA
+НАЧАТЬ ПОХОД	START CAMPAIGN	COMENZAR CAMPAÑA
+НАЗАД	BACK	VOLVER
+ПАУЗА	PAUSED	PAUSA
+ПРОДОЛЖИТЬ	RESUME	CONTINUAR
+ДИПЛОМАТИЯ И ТОРГОВЛЯ	DIPLOMACY & TRADE	DIPLOMACIA Y COMERCIO
+ДЕРЕВО ТЕХНОЛОГИЙ	TECHNOLOGY TREE	ÁRBOL TECNOLÓGICO
+ЛЕТОПИСЬ	CHRONICLE	CRÓNICA
+СОХРАНИТЬ И В МЕНЮ	SAVE & MAIN MENU	GUARDAR Y VOLVER AL MENÚ
+ДИПЛОМАТИЯ	DIPLOMACY	DIPLOMACIA
+Державы, договоры и торговые пути	Nations, treaties and trade routes	Naciones, tratados y rutas comerciales
+Нет известных держав	No known nations	No hay naciones conocidas
+ПОСЛЕДНЕЕ ДЕЙСТВИЕ	LATEST ACTION	ÚLTIMA ACCIÓN
+ТОРГОВЛЯ	TRADE	COMERCIO
+НЕ ЗАКЛЮЧЕНА	NOT SIGNED	NO FIRMADO
+ТОРГОВЫЙ ДОГОВОР	TRADE AGREEMENT	ACUERDO COMERCIAL
+НЕНАПАДЕНИЕ	NON-AGGRESSION	NO AGRESIÓN
+ВОЕННЫЙ СОЮЗ	MILITARY ALLIANCE	ALIANZA MILITAR
+Нужны доверие и договоры	Trust and treaties required	Se requiere confianza y tratados
+ДИПЛОМАТИЧЕСКИЙ ДАР	DIPLOMATIC GIFT	REGALO DIPLOMÁTICO
+ПРЕДЛОЖИТЬ МИР	OFFER PEACE	OFRECER PAZ
+ОБЪЯВИТЬ ВОЙНУ	DECLARE WAR	DECLARAR LA GUERRA
+Перемирие и выплата	Truce and payment	Tregua y pago
+Разрывает договоры	Breaks existing treaties	Rompe los tratados vigentes
+НАЗАД К ИМПЕРИИ	BACK TO EMPIRE	VOLVER AL IMPERIO
+Настрой интерфейс под себя	Customize your interface	Personaliza la interfaz
+Контрастная тема	High-contrast theme	Tema de alto contraste
+Крупный текст	Large text	Texto grande
+Тактильный отклик	Haptic feedback	Respuesta háptica
+ЯЗЫК: 	LANGUAGE: 	IDIOMA: 
+ВКЛ	ON	ACTIVADO
+ВЫКЛ	OFF	DESACTIVADO
+Три пути к победе и правила державы	Three paths to victory and the rules of the realm	Tres caminos hacia la victoria y reglas del reino
+01 · ОСНОВАНИЕ	01 · SETTLEMENT	01 · FUNDACIÓN
+02 · ЭКОНОМИКА	02 · ECONOMY	02 · ECONOMÍA
+03 · АРМИЯ И ОСАДЫ	03 · ARMY & SIEGES	03 · EJÉRCITO Y ASEDIOS
+04 · ДИПЛОМАТИЯ	04 · DIPLOMACY	04 · DIPLOMACIA
+05 · ТЕХНОЛОГИИ	05 · TECHNOLOGIES	05 · TECNOLOGÍAS
+06 · ТРИ ПУТИ К ПОБЕДЕ	06 · THREE PATHS TO VICTORY	06 · TRES CAMINOS A LA VICTORIA
+КАРТА МИРА	WORLD MAP	MAPA DEL MUNDO
+ГЕКСОВ	HEXES	HEXÁGONOS
+КУДА ОТПРАВИТЬ	MOVE TO	MOVER A
+Куда отправить: 	Move: 	Mover: 
+Коснись соседнего открытого гекса, чтобы перейти	Tap an adjacent explored hex to move	Toca un hexágono explorado adyacente para moverte
+Основывает новые города	Founds new cities	Funda nuevas ciudades
+Защищает земли и сражается с варварами	Defends your lands and fights barbarians	Defiende tus tierras y combate a los bárbaros
+Твоя держава	Your realm	Tu reino
+Чужая держава	Foreign realm	Reino extranjero
+Неизведанная территория	Unexplored territory	Territorio inexplorado
+Отправь отряд, чтобы открыть эту часть карты	Send a unit to reveal this part of the map	Envía una unidad para revelar esta zona del mapa
+Чудо природы	Natural wonder	Maravilla natural
+Река	River	Río
+Разведанная местность	Explored terrain	Terreno explorado
+туманом войны	fog of war	niebla de guerra
+ВЫБЕРИ ГЕКС	SELECT HEX	ELIGE HEXÁGONO
+ОТМЕНА	CANCEL	CANCELAR
+ОСНОВАТЬ ГОРОД	FOUND CITY	FUNDAR CIUDAD
+ПЕРЕМЕСТИТЬ	MOVE	MOVER
+ОСАДИТЬ ГОРОД	BESIEGE CITY	SITIAR CIUDAD
+АТАКОВАТЬ	ATTACK	ATACAR
+УКРЕПИТЬСЯ	FORTIFY	FORTIFICAR
+ВРАГ	ENEMY	ENEMIGO
+ВОИН	WARRIOR	GUERRERO
+ФЕРМА	FARM	GRANJA
+РУДНИК	MINE	MINA
+НЕТ ДЕЙСТВИЙ	NO ACTIONS	SIN ACCIONES
+ЗАВЕРШИТЬ ХОД	END TURN	TERMINAR TURNO
+НАУКА	SCIENCE	CIENCIA
+ГОРОДОВ	CITIES	CIUDADES
+ЗОЛОТО	GOLD	ORO
+ЕДА	FOOD	COMIDA
+КУЛЬТ	CULTURE	CULTURA
+ПОБЕДА	VICTORY	VICTORIA
+ТРИ ГОРОДА ОСНОВАНЫ · ТЫ ПОБЕДИЛ	THREE CITIES FOUNDED · VICTORY	TRES CIUDADES FUNDADAS · VICTORIA
+ЦЕЛЬ: ОСНОВАТЬ ПЕРВЫЙ ГОРОД	OBJECTIVE: FOUND YOUR FIRST CITY	OBJETIVO: FUNDA TU PRIMERA CIUDAD
+ВЫБЕРИ СОСЕДНЮЮ КЛЕТКУ ДЛЯ ПЕРЕХОДА	SELECT AN ADJACENT HEX TO MOVE	ELIGE UN HEXÁGONO ADYACENTE PARA MOVERTE
+ИМПЕРИЯ ПРОЦВЕТАЕТ	THE EMPIRE THRIVES	EL IMPERIO FLORECE
+ПОБЕДА · ВОЕННОЕ ДОМИНИРОВАНИЕ	VICTORY · MILITARY DOMINATION	VICTORIA · DOMINIO MILITAR
+ПОБЕДА · НАУЧНОЕ ПРЕВОСХОДСТВО	VICTORY · SCIENTIFIC SUPREMACY	VICTORIA · SUPERIORIDAD CIENTÍFICA
+ПОБЕДА · КУЛЬТУРНОЕ НАСЛЕДИЕ	VICTORY · CULTURAL LEGACY	VICTORIA · LEGADO CULTURAL
+Все технологии открыты	All technologies researched	Todas las tecnologías investigadas
+Партия загружена	Campaign loaded	Partida cargada
+Население твоих городов выросло	Your cities have grown	La población de tus ciudades ha crecido
+Благодатный урожай! +12 еды	Bountiful harvest! +12 food	¡Cosecha abundante! +12 comida
+Купеческий караван! +14 золота	Merchant caravan! +14 gold	¡Caravana mercante! +14 oro
+Небесные наблюдатели! +12 науки	Stargazers! +12 science	¡Observadores celestes! +12 ciencia
+Праздник фонарей! +14 культуры	Lantern festival! +14 culture	¡Festival de faroles! +14 cultura
+Город 	City 	Ciudad 
+Ход 	Turn 	Turno 
+Открыта технология	Technology unlocked	Tecnología desbloqueada
+Победа! Захвачены две вражеские столицы	Victory! Two enemy capitals captured	¡Victoria! Has capturado dos capitales enemigas
+Победа! Астрономия и четыре города принесли научное превосходство	Victory! Astronomy and four cities secure scientific supremacy	¡Victoria! Astronomía y cuatro ciudades aseguran la superioridad científica
+Победа! Культурное наследие Аурелии стало величайшим	Victory! Aurelia's cultural legacy stands supreme	¡Victoria! El legado cultural de Aurelia es supremo
+КАРТА	MAP	MAPA
+ГОРОДА	CITIES	CIUDADES
+ОЧКИ	SCORE	PUNTOS
+СОХРАНИТЬ	SAVE	GUARDAR
+НОВАЯ ПАРТИЯ	NEW GAME	NUEVA PARTIDA
+Низкое	Low	Bajo
+Среднее	Medium	Medio
+Высокое	High	Alto
+Сбалансировано	Balanced	Equilibrado
+Еда	Food	Comida
+Производство	Production	Producción
+Золото	Gold	Oro
+Культура	Culture	Cultura
+Кампания сохранена	Campaign saved	Partida guardada
+Новая кампания	New campaign	Nueva campaña
+Начать новую кампанию? Текущее сохранение будет заменено.	Start a new campaign? The current save will be replaced.	¿Comenzar una nueva campaña? Se reemplazará la partida guardada.
+Сохранить	Save	Guardar
+Новая	New	Nueva
+Текущий сезон	Current season	Estación actual
+Города Аурелии	Cities of Aurelia	Ciudades de Aurelia
+Академия наук	Academy of Sciences	Academia de Ciencias
+Дипломатический совет	Diplomatic Council	Consejo Diplomático
+Летопись и цели	Chronicle and Goals	Crónica y Objetivos
+ВЫБРАННАЯ КЛЕТКА	SELECTED HEX	HEXÁGONO SELECCIONADO
+ЦЕЛИ КАМПАНИИ	CAMPAIGN GOALS	OBJETIVOS DE CAMPAÑA
+ДОМИНИРОВАНИЕ	DOMINATION	DOMINIO
+Доминирование	Domination	Dominio
+Наука	Science	Ciencia
+ПОСТРОИТЬ ФЕРМУ	BUILD FARM	CONSTRUIR GRANJA
+ПОСТРОИТЬ РУДНИК	BUILD MINE	CONSTRUIR MINA
+ОТМЕНИТЬ ПЕРЕМЕЩЕНИЕ	CANCEL MOVE	CANCELAR MOVIMIENTO
+Сначала основай первую столицу.	Found your capital first.	Funda primero tu capital.
+Кампания загружена	Campaign loaded	Partida cargada
+Открой соседние клетки и развивай земли	Explore nearby hexes and develop the land	Explora hexágonos cercanos y desarrolla el territorio
+ХОД	TURN	TURNO
+ПОДАРОК	GIFT	REGALO
+СОЮЗ	ALLIANCE	ALIANZA
+ТВОЯ НАЦИЯ	YOUR NATION	TU NACIÓN
+Гражданское равновесие	Civic Balance	Equilibrio cívico
+Купеческие караваны	Merchant Caravans	Caravanas mercantes
+Лесные мастера	Forest Craftspeople	Artesanos del bosque
++1 культура с каждого города	+1 culture from each city	+1 de cultura por ciudad
++4 золота державе каждый ход	+4 gold for the nation each turn	+4 de oro para la nación por turno
++1 производство в городах у леса	+1 production in cities near forests	+1 de producción en ciudades cerca de bosques
+Сначала изучи необходимые технологии	Research the required technologies first	Investiga primero las tecnologías necesarias
+Нужно подходящее место рядом с твоим городом и 12 золота	You need a suitable tile near your city and 12 gold	Necesitas una casilla adecuada cerca de tu ciudad y 12 de oro
+Победа в бою: клетка занята	Victory in combat: hex captured	Victoria en combate: casilla ocupada
+Вражеский отряд уничтожен	Enemy unit destroyed	Unidad enemiga destruida
+Враг ранен. Нужна ещё одна атака	Enemy wounded. Another attack is needed	Enemigo herido. Se necesita otro ataque
+Варвары уничтожили твой отряд	Barbarians destroyed your unit	Los bárbaros destruyeron tu unidad
+Город	City	Ciudad
+Партия приостановлена. Выбери действие.	Campaign paused. Choose an action.	Partida en pausa. Elige una acción.
+ПРАВИЛА	RULES	REGLAS
+КРАТКИЕ ПРАВИЛА	QUICK RULES	REGLAS RÁPIDAS
+Основывай города поселенцами. Развивай их зданиями и отрядами. Исследуй технологии по цепочке, заключай договоры и объявляй войну. Для победы захвати две столицы, изучи астрономию и построй четыре города или накопи 220 культуры и имей три города.	Found cities with settlers. Develop them with buildings and units. Research technologies in sequence, sign treaties and declare war. Win by capturing both rival capitals, researching Astronomy and building four cities, or reaching 220 Culture with three cities.	Funda ciudades con colonos. Desarróllalas con edificios y unidades. Investiga tecnologías en orden, firma tratados y declara guerras. Gana capturando las dos capitales rivales, investigando Astronomía y fundando cuatro ciudades, o alcanzando 220 de Cultura con tres ciudades.
+УПРАВЛЕНИЕ	CONTROLS	CONTROLES
+ЛКМ / касание: выбрать гекс	Left click / tap: select a hex	Clic izquierdo / toque: elegir un hexágono
+N: завершить ход	N: end turn	N: terminar turno
+Ctrl+S: сохранить кампанию	Ctrl+S: save campaign	Ctrl+S: guardar campaña
+Esc: пауза или отмена перемещения	Esc: pause or cancel movement	Esc: pausar o cancelar movimiento
+Захвачены столицы обоих соперников.	Both rival capitals have been captured.	Has capturado las dos capitales rivales.
+Культурное наследие Аурелии стало величайшим.	Aurelia's cultural legacy is unmatched.	El legado cultural de Aurelia no tiene rival.
+Империя достигла своей цели.	The empire has achieved its goal.	El imperio ha alcanzado su objetivo.
+Не удалось сохранить кампанию	Could not save the campaign	No se pudo guardar la campaña

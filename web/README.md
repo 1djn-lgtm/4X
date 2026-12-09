@@ -64,3 +64,6 @@ This is a playable prototype, not a fully balanced commercial strategy game. Dip
 
 
 The Chronicle panel includes live progress for each path: two rival capitals, Astronomy plus four cities, or 220 culture plus three cities.
+
+
+> Архивный клиент. С версии 0.6 развитие сосредоточено на Android APK и настольных сборках Godot. iPhone/PWA-деплой прекращён.
