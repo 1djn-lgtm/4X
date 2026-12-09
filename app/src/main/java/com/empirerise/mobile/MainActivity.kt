@@ -1177,21 +1177,53 @@ private class CivilizationView(context: Context) : View(context) {
         canvas.drawCircle(w / 2f, h * 0.27f, min(w * 0.46f, 180f), fillPaint)
     }
 
-    private fun menuButton(canvas: Canvas, w: Float, y: Float, height: Float, label: String, primary: Boolean): RectF {
-        val rect = RectF(24f, y, w - 24f, y + height)
+    private fun menuButton(canvas: Canvas, w: Float, y: Float, height: Float, label: String, primary: Boolean): RectF =
+        menuButtonAt(canvas, RectF(24f, y, w - 24f, y + height), label, primary)
+
+    private fun menuButtonAt(canvas: Canvas, rect: RectF, label: String, primary: Boolean): RectF {
         drawRound(canvas, rect, 11f, if (primary) Color.rgb(192, 146, 70) else Color.rgb(37, 54, 61))
         if (primary) {
             strokePaint.color = Color.rgb(233, 195, 120)
             strokePaint.strokeWidth = 1f
             canvas.drawRoundRect(rect, 11f, 11f, strokePaint)
         } else canvas.drawRoundRect(rect, 11f, 11f, panelStroke)
-        drawCentered(canvas, label, rect.centerX(), rect.centerY() + 4f, 10f * textScale,
+        drawFitText(canvas, label, rect.left + 8f, rect.centerY() + 4f, rect.width() - 16f, 10f * textScale, 7f,
             if (primary) Color.rgb(29, 37, 37) else Color.rgb(235, 229, 213), true)
         return rect
     }
 
     private fun drawMainMenu(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
+        if (w > h) {
+            val emblemX = w * 0.25f
+            val emblemY = h * 0.37f
+            fillPaint.color = Color.rgb(36, 54, 58)
+            canvas.drawCircle(emblemX, emblemY, min(h * 0.23f, 78f), fillPaint)
+            strokePaint.color = Color.rgb(215, 171, 94)
+            strokePaint.strokeWidth = 2f
+            canvas.drawPath(hexPath(emblemX, emblemY, min(h * 0.18f, 60f)), strokePaint)
+            drawCentered(canvas, "♜", emblemX, emblemY + 13f, 48f, Color.rgb(235, 195, 116), true)
+            drawCentered(canvas, "EMPIRE", emblemX, h * 0.68f, 28f * textScale, Color.rgb(246, 238, 216), true)
+            drawCentered(canvas, "RISE", emblemX, h * 0.78f, 20f * textScale, Color.rgb(225, 180, 95), true)
+            drawCentered(canvas, "СТРОЙ · ИССЛЕДУЙ · ПРАВЬ", emblemX, h * 0.88f, 7f, Color.rgb(149, 169, 169), true)
+            val left = w * 0.53f
+            val right = w - 24f
+            var y = h * 0.10f
+            newGameRect = menuButtonAt(canvas, RectF(left, y, right, y + 44f), "НОВАЯ ИМПЕРИЯ", true)
+            y += 51f
+            continueRect = if (hasSave) {
+                val rect = menuButtonAt(canvas, RectF(left, y, right, y + 42f), "ПРОДОЛЖИТЬ ПАРТИЮ", false)
+                y += 48f
+                rect
+            } else RectF()
+            codexRect = menuButtonAt(canvas, RectF(left, y, right, y + 40f), "ЛЕТОПИСЬ И ПРАВИЛА", false)
+            y += 46f
+            settingsRect = menuButtonAt(canvas, RectF(left, y, right, y + 40f), "НАСТРОЙКИ", false)
+            exitRect = RectF(left, h - 48f, right, h - 12f)
+            drawCentered(canvas, "ВЫЙТИ", exitRect.centerX(), exitRect.centerY() + 3f, 8f, Color.rgb(123, 146, 149), true)
+            drawCentered(canvas, "ОДИНОЧНАЯ СТРАТЕГИЯ · БЕЗ ИНТЕРНЕТА", (left + right) / 2f, h - 58f, 7f, Color.rgb(100, 123, 128), false)
+            return
+        }
         val emblemY = h * 0.245f
         fillPaint.color = Color.rgb(36, 54, 58)
         canvas.drawCircle(w / 2f, emblemY, min(w * 0.23f, 88f), fillPaint)
@@ -1221,6 +1253,31 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawNewGame(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
+        if (w > h) {
+            drawText(canvas, "НОВАЯ ИМПЕРИЯ", 24f, 42f, 20f * textScale, Color.rgb(244, 237, 220), true)
+            drawText(canvas, "Выбери правила своей кампании", 24f, 62f, 8f, Color.rgb(150, 171, 171), false)
+            val panel = RectF(18f, 78f, w - 18f, h - 70f)
+            drawRound(canvas, panel, 15f, Color.rgb(28, 42, 49))
+            canvas.drawRoundRect(panel, 15f, 15f, panelStroke)
+            val divider = panel.centerX()
+            strokePaint.color = Color.rgb(76, 96, 93)
+            strokePaint.strokeWidth = 1f
+            canvas.drawLine(divider, panel.top + 16f, divider, panel.bottom - 16f, strokePaint)
+            drawText(canvas, "РАЗМЕР КАРТЫ", panel.left + 18f, panel.top + 32f, 9f, Color.rgb(225, 187, 111), true)
+            val sizes = listOf("МАЛЕНЬКАЯ · 37 ГЕКСОВ", "СТАНДАРТНАЯ · 61 ГЕКС", "БОЛЬШАЯ · 91 ГЕКС")
+            drawFitText(canvas, sizes[mapRadiusChoice - 3], panel.left + 18f, panel.top + 70f, divider - panel.left - 125f, 12f, 8f, Color.rgb(245, 239, 222), true)
+            radiusMinusRect = choiceButton(canvas, RectF(divider - 96f, panel.top + 46f, divider - 58f, panel.top + 84f), "−")
+            radiusPlusRect = choiceButton(canvas, RectF(divider - 50f, panel.top + 46f, divider - 12f, panel.top + 84f), "+")
+            drawText(canvas, "СЛОЖНОСТЬ", divider + 18f, panel.top + 32f, 9f, Color.rgb(225, 187, 111), true)
+            drawText(canvas, listOf("ПОСЕЛЕНЕЦ", "СТРАТЕГ", "ИМПЕРАТОР")[difficultyChoice], divider + 18f, panel.top + 70f, 12f * textScale, Color.rgb(245, 239, 222), true)
+            val descriptions = listOf("Больше золота и слабые варвары", "Сбалансированное испытание", "Мало золота и сильные варвары")
+            drawFitText(canvas, descriptions[difficultyChoice], divider + 18f, panel.top + 94f, panel.right - divider - 120f, 8f, 6f, Color.rgb(154, 174, 172), false)
+            difficultyMinusRect = choiceButton(canvas, RectF(panel.right - 96f, panel.top + 46f, panel.right - 58f, panel.top + 84f), "−")
+            difficultyPlusRect = choiceButton(canvas, RectF(panel.right - 50f, panel.top + 46f, panel.right - 12f, panel.top + 84f), "+")
+            startRect = menuButtonAt(canvas, RectF(w * 0.53f, h - 56f, w - 18f, h - 12f), "НАЧАТЬ ПОХОД", true)
+            backRect = menuButtonAt(canvas, RectF(18f, h - 56f, w * 0.47f, h - 12f), "НАЗАД", false)
+            return
+        }
         drawText(canvas, "НОВАЯ ИМПЕРИЯ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
         drawText(canvas, "Выбери правила своей кампании", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
         val panel = RectF(18f, h * 0.22f, w - 18f, h * 0.57f)
@@ -1254,6 +1311,23 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawPause(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
+        if (w > h) {
+            drawCentered(canvas, "ПАУЗА", w / 2f, 43f, 22f * textScale, Color.rgb(245, 237, 214), true)
+            drawCentered(canvas, "ХОД " + game.turn + " · " + game.playerCities().size + " ГОРОДОВ", w / 2f, 63f, 8f, Color.rgb(148, 169, 169), false)
+            val left = w * 0.12f
+            val right = w - left
+            val gap = 14f
+            val col = (right - left - gap) / 2f
+            val top = 88f
+            val rowH = 43f
+            continueRect = menuButtonAt(canvas, RectF(left, top, left + col, top + rowH), "ПРОДОЛЖИТЬ", true)
+            diplomacyRect = menuButtonAt(canvas, RectF(left + col + gap, top, right, top + rowH), "ДИПЛОМАТИЯ И ТОРГОВЛЯ", false)
+            technologyTreeRect = menuButtonAt(canvas, RectF(left, top + 55f, left + col, top + 55f + rowH), "ДЕРЕВО ТЕХНОЛОГИЙ", false)
+            settingsRect = menuButtonAt(canvas, RectF(left + col + gap, top + 55f, right, top + 55f + rowH), "НАСТРОЙКИ", false)
+            codexRect = menuButtonAt(canvas, RectF(left, top + 110f, left + col, top + 110f + rowH), "ЛЕТОПИСЬ", false)
+            newGameRect = menuButtonAt(canvas, RectF(left + col + gap, top + 110f, right, top + 110f + rowH), "СОХРАНИТЬ И В МЕНЮ", false)
+            return
+        }
         drawCentered(canvas, "ПАУЗА", w / 2f, h * 0.32f, 26f * textScale, Color.rgb(245, 237, 214), true)
         drawCentered(canvas, "ХОД " + game.turn + " · " + game.playerCities().size + " ГОРОДОВ", w / 2f, h * 0.36f, 8f, Color.rgb(148, 169, 169), false)
         continueRect = menuButton(canvas, w, h * 0.40f, 45f, "ПРОДОЛЖИТЬ", true)
