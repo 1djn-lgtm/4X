@@ -80,6 +80,19 @@ func set_campaign(state_ref, selected_hex: Vector2i, mode: String, quality_level
 func world_position(q: int, r: int) -> Vector3:
     return Vector3(hex_spacing * 1.5 * q, 0.0, hex_spacing * sqrt(3.0) * (r + q / 2.0))
 
+func _terrain_height(terrain: String) -> float:
+    return {
+        "water":-0.09,
+        "marsh":-0.025,
+        "plains":0.0,
+        "desert":0.015,
+        "tundra":0.025,
+        "forest":0.04,
+        "jungle":0.05,
+        "hills":0.24,
+        "mountain":0.38
+    }.get(terrain, 0.0)
+
 func rebuild(state_ref = null, selected_hex: Vector2i = Vector2i.ZERO) -> void:
     if state_ref != null:
         state = state_ref
@@ -121,7 +134,8 @@ func _build_tile(tile: Dictionary) -> void:
         tint = tint.lightened(0.20)
     base.material_override = _material(tint)
     var pos = world_position(q, r)
-    base.position = Vector3(pos.x, -0.10, pos.z)
+    pos.y = _terrain_height(str(tile.terrain))
+    base.position = Vector3(pos.x, pos.y - 0.10, pos.z)
     add_child(base)
     if not tile.discovered or not tile.visible:
         return
@@ -284,6 +298,9 @@ func _build_improvement(pos: Vector3, kind: String) -> void:
 
 func _build_city(city: Dictionary, currently_visible: bool = true) -> void:
     var pos = world_position(int(city.q), int(city.r))
+    var city_tile = state.get_tile(int(city.q), int(city.r))
+    if not city_tile.is_empty():
+        pos.y = _terrain_height(str(city_tile.terrain))
     var tint: Color = FACTION_COLORS.get(str(city.owner), Color("#d9b36b"))
     if not currently_visible:
         tint = tint.darkened(0.58)
@@ -361,6 +378,9 @@ func _build_city(city: Dictionary, currently_visible: bool = true) -> void:
 
 func _build_unit(unit: Dictionary) -> void:
     var pos = world_position(int(unit.q), int(unit.r))
+    var unit_tile = state.get_tile(int(unit.q), int(unit.r))
+    if not unit_tile.is_empty():
+        pos.y = _terrain_height(str(unit_tile.terrain))
     var owner_color: Color = FACTION_COLORS.get(str(unit.owner), Color("#c6534d"))
     var unit_pos = pos + Vector3(0.48, 0.35, -0.42)
     var body = MeshInstance3D.new()
