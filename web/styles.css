@@ -237,3 +237,38 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold2);out
 @media(prefers-reduced-motion:reduce) {
   .river-flow,.wonder-halo { animation:none!important; }
 }
+
+/* v0.6 desktop language and workstation layout */
+.language-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-top:12px;
+  padding:10px 12px;
+  border:1px solid rgba(151,173,149,.17);
+  border-radius:11px;
+  background:rgba(15,28,31,.38);
+}
+.language-row label { font-size:10px; color:var(--muted); }
+.language-row select {
+  min-width:138px;
+  appearance:auto;
+  color:var(--text);
+  background:#263b3d;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 10px;
+  font:inherit;
+  font-size:11px;
+}
+@media(min-width:781px) {
+  .app-root { padding-bottom:12px; }
+  .shell { min-height:calc(100svh - 112px); }
+  .world-stage { min-height:0; }
+  .map-card { flex:1; min-height:460px; }
+  .world-svg { min-height:440px; max-height:calc(100svh - 260px); }
+  .right-pane { min-height:calc(100svh - 150px); }
+  .pane-content { max-height:calc(100svh - 220px); }
+  .app-footer { padding-bottom:0; }
+}

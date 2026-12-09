@@ -1,0 +1,63 @@
+name: PC Desktop Builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "desktop/**"
+      - ".github/workflows/desktop-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "desktop/**"
+      - ".github/workflows/desktop-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            artifact: Empire-Rise-PC-Windows
+          - os: macos-latest
+            target: mac
+            artifact: Empire-Rise-PC-macOS
+          - os: ubuntu-latest
+            target: linux
+            artifact: Empire-Rise-PC-Linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Validate renderer
+        run: |
+          node --check web/i18n.js
+          node --check web/game-core.js
+          node --check web/app.js
+          node web/tests.js
+          node --check desktop/main.cjs
+      - name: Package desktop app
+        working-directory: desktop
+        run: npm run dist -- --${{ matrix.target }}
+      - name: Upload desktop package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktop/dist/*
+          if-no-files-found: error
+          retention-days: 90

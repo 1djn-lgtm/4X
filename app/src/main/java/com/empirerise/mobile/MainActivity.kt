@@ -26,7 +26,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(16, 24, 32)
         window.navigationBarColor = Color.rgb(16, 24, 32)
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         activeGameView = CivilizationView(this)
         setContentView(activeGameView)
     }
@@ -1084,7 +1084,10 @@ private class CivilizationView(context: Context) : View(context) {
     private var highContrast = prefs.getBoolean("high_contrast", false)
     private var largeText = prefs.getBoolean("large_text", false)
     private var haptics = prefs.getBoolean("haptics", true)
+    private var selectedLanguage = prefs.getString("language", "ru") ?: "ru"
     private val textScale get() = if (largeText) 1.12f else 1f
+    private val isLandscape get() = width > height * 1.15f
+    private val isCompactLandscape get() = isLandscape && height / densityScale < 420f
     private var newGameRect = RectF()
     private var continueRect = RectF()
     private var codexRect = RectF()
@@ -1099,6 +1102,7 @@ private class CivilizationView(context: Context) : View(context) {
     private var paletteRect = RectF()
     private var largeTextRect = RectF()
     private var hapticsRect = RectF()
+    private var languageRect = RectF()
     private var pauseRect = RectF()
     private var diplomacyRect = RectF()
     private var diplomacyBackRect = RectF()
@@ -1173,7 +1177,9 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun menuButton(canvas: Canvas, w: Float, y: Float, height: Float, label: String, primary: Boolean): RectF {
-        val rect = RectF(24f, y, w - 24f, y + height)
+        val width = if (isLandscape) min(w - 48f, 430f) else w - 48f
+        val left = (w - width) / 2f
+        val rect = RectF(left, y, left + width, y + height)
         drawRound(canvas, rect, 11f, if (primary) Color.rgb(192, 146, 70) else Color.rgb(37, 54, 61))
         if (primary) {
             strokePaint.color = Color.rgb(233, 195, 120)
@@ -1187,38 +1193,40 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawMainMenu(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
-        val emblemY = h * 0.245f
+        val emblemY = if (isLandscape) 58f else h * 0.245f
         fillPaint.color = Color.rgb(36, 54, 58)
-        canvas.drawCircle(w / 2f, emblemY, min(w * 0.23f, 88f), fillPaint)
+        canvas.drawCircle(w / 2f, emblemY, min(if (isLandscape) 54f else w * 0.23f, 88f), fillPaint)
         strokePaint.color = Color.rgb(215, 171, 94)
         strokePaint.strokeWidth = 2f
-        canvas.drawPath(hexPath(w / 2f, emblemY, min(w * 0.18f, 67f)), strokePaint)
-        drawCentered(canvas, "♜", w / 2f, emblemY + 16f, 56f, Color.rgb(235, 195, 116), true)
-        drawCentered(canvas, "EMPIRE", w / 2f, h * 0.385f, 31f * textScale, Color.rgb(246, 238, 216), true)
-        drawCentered(canvas, "RISE", w / 2f, h * 0.435f, 22f * textScale, Color.rgb(225, 180, 95), true)
-        drawCentered(canvas, "СТРОЙ · ИССЛЕДУЙ · ПРАВЬ", w / 2f, h * 0.47f, 8f, Color.rgb(149, 169, 169), true)
+        canvas.drawPath(hexPath(w / 2f, emblemY, min(if (isLandscape) 43f else w * 0.18f, 67f)), strokePaint)
+        drawCentered(canvas, "♜", w / 2f, emblemY + 13f, if (isLandscape) 35f else 56f, Color.rgb(235, 195, 116), true)
+        drawCentered(canvas, "EMPIRE", w / 2f, if (isLandscape) 119f else h * 0.385f, if (isLandscape) 22f else 31f * textScale, Color.rgb(246, 238, 216), true)
+        drawCentered(canvas, "RISE", w / 2f, if (isLandscape) 143f else h * 0.435f, if (isLandscape) 16f else 22f * textScale, Color.rgb(225, 180, 95), true)
+        drawCentered(canvas, "СТРОЙ · ИССЛЕДУЙ · ПРАВЬ", w / 2f, if (isLandscape) 161f else h * 0.47f, 8f, Color.rgb(149, 169, 169), true)
 
-        var y = h * 0.535f
-        newGameRect = menuButton(canvas, w, y, 48f, "НОВАЯ ИМПЕРИЯ", true)
-        y += 58f
+        var y = if (isLandscape) 176f else h * 0.535f
+        val newHeight = if (isLandscape) 39f else 48f
+        newGameRect = menuButton(canvas, w, y, newHeight, "НОВАЯ ИМПЕРИЯ", true)
+        y += if (isLandscape) 45f else 58f
         continueRect = if (hasSave) {
-            val rect = menuButton(canvas, w, y, 46f, "ПРОДОЛЖИТЬ ПАРТИЮ", false)
-            y += 55f
+            val rect = menuButton(canvas, w, y, if (isLandscape) 37f else 46f, "ПРОДОЛЖИТЬ ПАРТИЮ", false)
+            y += if (isLandscape) 42f else 55f
             rect
         } else RectF()
-        codexRect = menuButton(canvas, w, y, 42f, "ЛЕТОПИСЬ И ПРАВИЛА", false)
-        y += 51f
-        settingsRect = menuButton(canvas, w, y, 42f, "НАСТРОЙКИ", false)
-        exitRect = RectF(24f, h - 52f, w - 24f, h - 16f)
-        drawCentered(canvas, "ВЫЙТИ", w / 2f, h - 29f, 8f, Color.rgb(123, 146, 149), true)
-        drawCentered(canvas, "ОДИНОЧНАЯ СТРАТЕГИЯ · БЕЗ ИНТЕРНЕТА", w / 2f, h - 66f, 7f, Color.rgb(100, 123, 128), false)
+        codexRect = menuButton(canvas, w, y, if (isLandscape) 36f else 42f, "ЛЕТОПИСЬ И ПРАВИЛА", false)
+        y += if (isLandscape) 41f else 51f
+        settingsRect = menuButton(canvas, w, y, if (isLandscape) 36f else 42f, "НАСТРОЙКИ", false)
+        exitRect = RectF(24f, h - 34f, w - 24f, h - 7f)
+        drawCentered(canvas, "ВЫЙТИ", w / 2f, h - 15f, 7f, Color.rgb(123, 146, 149), true)
+        drawCentered(canvas, if (isLandscape) "СТРАТЕГИЯ · ОФЛАЙН" else "ОДИНОЧНАЯ СТРАТЕГИЯ · БЕЗ ИНТЕРНЕТА", w / 2f, h - 44f, 7f, Color.rgb(100, 123, 128), false)
     }
 
     private fun drawNewGame(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
         drawText(canvas, "НОВАЯ ИМПЕРИЯ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
         drawText(canvas, "Выбери правила своей кампании", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
-        val panel = RectF(18f, h * 0.22f, w - 18f, h * 0.57f)
+        val panel = if (isLandscape) RectF(18f, 92f, w - 18f, h - 128f)
+            else RectF(18f, h * 0.22f, w - 18f, h * 0.57f)
         drawRound(canvas, panel, 15f, Color.rgb(28, 42, 49))
         canvas.drawRoundRect(panel, 15f, 15f, panelStroke)
         drawText(canvas, "РАЗМЕР КАРТЫ", panel.left + 16f, panel.top + 31f, 9f, Color.rgb(225, 187, 111), true)
@@ -1237,8 +1245,8 @@ private class CivilizationView(context: Context) : View(context) {
         difficultyMinusRect = choiceButton(canvas, RectF(panel.right - 95f, panel.top + 139f, panel.right - 59f, panel.top + 176f), "−")
         difficultyPlusRect = choiceButton(canvas, RectF(panel.right - 49f, panel.top + 139f, panel.right - 13f, panel.top + 176f), "+")
         drawCentered(canvas, "МИР ГЕНЕРИРУЕТСЯ ЗАНОВО ДЛЯ КАЖДОЙ ПАРТИИ", w / 2f, panel.bottom + 27f, 7f, Color.rgb(136, 158, 158), false)
-        startRect = menuButton(canvas, w, h * 0.78f, 50f, "НАЧАТЬ ПОХОД", true)
-        backRect = menuButton(canvas, w, h * 0.78f + 61f, 40f, "НАЗАД", false)
+        startRect = menuButton(canvas, w, if (isLandscape) h - 114f else h * 0.78f, 48f, "НАЧАТЬ ПОХОД", true)
+        backRect = menuButton(canvas, w, if (isLandscape) h - 57f else h * 0.78f + 61f, 40f, "НАЗАД", false)
     }
 
     private fun choiceButton(canvas: Canvas, rect: RectF, label: String): RectF {
@@ -1348,14 +1356,21 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawTechnologyTree(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
-        drawText(canvas, "ДЕРЕВО ТЕХНОЛОГИЙ", 21f, 53f, 18f * textScale, Color.rgb(244, 237, 220), true)
-        drawText(canvas, "Наука: " + game.technologyScience() + " · изучай новые эпохи", 21f, 76f, 8f, Color.rgb(149, 169, 169), false)
+        drawText(canvas, "ДЕРЕВО ТЕХНОЛОГИЙ", 21f, 42f, 18f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Наука: " + game.technologyScience() + " · изучай новые эпохи", 21f, 63f, 8f, Color.rgb(149, 169, 169), false)
         val nodes = game.technologyTree()
         val currentIndex = nodes.indices.firstOrNull { !game.technologyUnlocked(it) } ?: -1
-        var y = 101f
+        var y = if (isLandscape) 90f else 101f
         nodes.forEachIndexed { index, node ->
             val done = game.technologyUnlocked(index)
-            val rect = RectF(16f, y, w - 16f, y + 29f)
+            val rect = if (isLandscape) {
+                val col = index % 3
+                val row = index / 3
+                val gap = 8f
+                val colW = (w - 32f - gap * 2f) / 3f
+                val left = 16f + col * (colW + gap)
+                RectF(left, 90f + row * 38f, left + colW, 123f + row * 38f)
+            } else RectF(16f, y, w - 16f, y + 29f)
             drawRound(canvas, rect, 7f, if (done) Color.rgb(42, 75, 62) else Color.rgb(28, 42, 49))
             if (!done && index == currentIndex) {
                 strokePaint.color = Color.rgb(224, 183, 104)
@@ -1368,20 +1383,29 @@ private class CivilizationView(context: Context) : View(context) {
                 Color.rgb(238, 233, 217), done)
             drawText(canvas, node.second.toString() + " НАУКИ", rect.right - 10f, rect.centerY() + 4f, 7f,
                 Color.rgb(163, 183, 176), false, Paint.Align.RIGHT)
-            y += 34f
+            if (!isLandscape) y += 34f
         }
-        drawText(canvas, "СЛЕДУЮЩАЯ ЦЕЛЬ: " + game.nextTechnology(), 20f, y + 8f, 7f, Color.rgb(226, 188, 111), true)
-        technologyBackRect = menuButton(canvas, w, h - 63f, 42f, "НАЗАД", true)
+        drawText(canvas, "СЛЕДУЮЩАЯ ЦЕЛЬ: " + game.nextTechnology(), 20f, if (isLandscape) h - 68f else y + 8f, 7f, Color.rgb(226, 188, 111), true)
+        technologyBackRect = menuButton(canvas, w, h - 53f, 40f, "НАЗАД", true)
     }
 
     private fun drawSettings(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
-        drawText(canvas, "НАСТРОЙКИ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
-        drawText(canvas, "Настрой интерфейс под себя", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
+        drawText(canvas, "НАСТРОЙКИ", 24f, 46f, 22f * textScale, Color.rgb(244, 237, 220), true)
+        drawText(canvas, "Настрой интерфейс под себя", 24f, 67f, 9f, Color.rgb(150, 171, 171), false)
         val rows = listOf("Контрастная тема" to highContrast, "Крупный текст" to largeText, "Тактильный отклик" to haptics)
-        var y = h * 0.25f
         rows.forEachIndexed { index, pair ->
-            val rect = RectF(20f, y, w - 20f, y + 62f)
+            val rect = if (isLandscape) {
+                val col = index % 2
+                val row = index / 2
+                val gap = 12f
+                val width = (w - 40f - gap) / 2f
+                val left = 20f + col * (width + gap)
+                RectF(left, 88f + row * 62f, left + width, 140f + row * 62f)
+            } else {
+                val y = 92f + index * 63f
+                RectF(20f, y, w - 20f, y + 54f)
+            }
             drawRound(canvas, rect, 11f, Color.rgb(30, 45, 51))
             canvas.drawRoundRect(rect, 11f, 11f, panelStroke)
             drawText(canvas, pair.first, rect.left + 14f, rect.centerY() + 4f, 10f * textScale, Color.rgb(241, 235, 218), true)
@@ -1392,9 +1416,16 @@ private class CivilizationView(context: Context) : View(context) {
                 1 -> largeTextRect = rect
                 2 -> hapticsRect = rect
             }
-            y += 74f
         }
-        backRect = menuButton(canvas, w, h - 116f, 46f, "НАЗАД", true)
+        languageRect = if (isLandscape) RectF(20f, 222f, w - 20f, 275f)
+            else RectF(20f, 294f, w - 20f, 348f)
+        drawRound(canvas, languageRect, 11f, Color.rgb(30, 45, 51))
+        canvas.drawRoundRect(languageRect, 11f, 11f, panelStroke)
+        val languageName = when (selectedLanguage) { "en" -> "ENGLISH"; "zh-CN" -> "中文"; else -> "РУССКИЙ" }
+        drawText(canvas, "ЯЗЫК", languageRect.left + 14f, languageRect.centerY() + 4f, 10f, Color.rgb(241, 235, 218), true)
+        drawText(canvas, "‹   $languageName   ›", languageRect.right - 18f, languageRect.centerY() + 4f, 10f,
+            Color.rgb(226, 186, 104), true, Paint.Align.RIGHT)
+        backRect = menuButton(canvas, w, if (isLandscape) h - 55f else h - 63f, 42f, "НАЗАД", true)
     }
 
     private fun drawCodex(canvas: Canvas, w: Float, h: Float) {
@@ -1500,6 +1531,35 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawHeader(canvas: Canvas, w: Float) {
+        if (isLandscape) {
+            drawText(canvas, "EMPIRE / RISE · ${game.currentEra()}", 16f, 22f, 10f, Color.rgb(232, 185, 91), true)
+            val turnLabel = if (game.victory) game.victoryTitle() else "ХОД ${game.turn} · ${game.currentSeason().uppercase()}"
+            val badge = RectF(w - 250f, 7f, w - 115f, 29f)
+            drawRound(canvas, badge, 11f, Color.rgb(51, 65, 72))
+            drawCentered(canvas, turnLabel, badge.centerX(), 22f, 7.5f, Color.rgb(242, 207, 135), true)
+            diplomacyRect = RectF(w - 106f, 6f, w - 58f, 31f)
+            drawRound(canvas, diplomacyRect, 8f, Color.rgb(42, 57, 62))
+            drawCentered(canvas, "⚖", diplomacyRect.centerX(), 24f, 14f, Color.rgb(226, 190, 117), true)
+            pauseRect = RectF(w - 50f, 6f, w - 10f, 31f)
+            drawRound(canvas, pauseRect, 8f, Color.rgb(42, 57, 62))
+            drawCentered(canvas, "Ⅱ", pauseRect.centerX(), 24f, 14f, Color.rgb(236, 218, 183), true)
+            val chipW = (w - 40f) / 4f
+            val statY = 36f
+            drawStatChip(canvas, 10f, statY, chipW - 5f, "ЗОЛОТО", game.gold.toString(), "◈")
+            drawStatChip(canvas, 15f + chipW, statY, chipW - 5f, "ЕДА", game.food.toString(), "◆")
+            drawStatChip(canvas, 20f + chipW * 2f, statY, chipW - 5f, "НАУКА", game.science.toString(), "✦")
+            drawStatChip(canvas, 25f + chipW * 3f, statY, chipW - 5f, "КУЛЬТ", game.culture.toString(), "❧")
+            val banner = RectF(12f, 69f, w - 12f, 88f)
+            drawRound(canvas, banner, 8f, if (moveMode) Color.rgb(89, 67, 39) else Color.rgb(34, 52, 58))
+            val bannerText = when {
+                game.victory -> game.victoryTitle()
+                moveMode -> "ВЫБЕРИ СОСЕДНЮЮ КЛЕТКУ ДЛЯ ПЕРЕХОДА"
+                game.playerCities().isEmpty() -> "ЦЕЛЬ: ОСНОВАТЬ ПЕРВЫЙ ГОРОД"
+                else -> game.message.uppercase()
+            }
+            drawCentered(canvas, bannerText, w / 2f, 82f, 7.5f, Color.rgb(235, 225, 203), true)
+            return
+        }
         drawText(canvas, "EMPIRE  /  RISE", 18f, 24f, 10f, Color.rgb(232, 185, 91), true)
         drawText(canvas, "Восхождение · ${game.currentEra()}", 18f, 48f, 17f * textScale, Color.rgb(243, 240, 228), true)
         pauseRect = RectF(w - 48f, 12f, w - 12f, 49f)
@@ -1524,7 +1584,7 @@ private class CivilizationView(context: Context) : View(context) {
         val banner = RectF(14f, 99f, w - 14f, 123f)
         drawRound(canvas, banner, 9f, if (moveMode) Color.rgb(89, 67, 39) else Color.rgb(34, 52, 58))
         val bannerText = when {
-            game.victory -> "ТРИ ГОРОДА ОСНОВАНЫ · ТЫ ПОБЕДИЛ"
+            game.victory -> game.victoryTitle()
             moveMode -> "ВЫБЕРИ СОСЕДНЮЮ КЛЕТКУ ДЛЯ ПЕРЕХОДА"
             game.playerCities().isEmpty() -> "ЦЕЛЬ: ОСНОВАТЬ ПЕРВЫЙ ГОРОД"
             else -> game.message.uppercase()
@@ -1541,9 +1601,10 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawMap(canvas: Canvas, w: Float, h: Float) {
-        val top = 131f
-        val bottom = min(h * 0.62f, h - 285f).coerceAtLeast(top + 130f)
-        mapRect = RectF(12f, top, w - 12f, bottom)
+        val top = if (isLandscape) 94f else 131f
+        val bottom = if (isLandscape) h - 12f else min(h * 0.62f, h - 285f).coerceAtLeast(top + 130f)
+        val right = if (isLandscape) w * 0.57f else w - 12f
+        mapRect = RectF(12f, top, right, bottom)
         drawRound(canvas, mapRect, 15f, Color.rgb(24, 36, 44))
         canvas.drawRoundRect(mapRect, 15f, 15f, panelStroke)
         drawText(canvas, "КАРТА МИРА", mapRect.left + 13f, mapRect.top + 17f, 9f, Color.rgb(159, 178, 179), true)
@@ -1784,7 +1845,9 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawSelection(canvas: Canvas, w: Float) {
-        val rect = RectF(14f, mapRect.bottom + 9f, w - 14f, mapRect.bottom + 91f)
+        val selectionHeight = if (isCompactLandscape) 104f else 116f
+        val rect = if (isLandscape) RectF(mapRect.right + 10f, mapRect.top, w - 12f, mapRect.top + selectionHeight)
+            else RectF(14f, mapRect.bottom + 9f, w - 14f, mapRect.bottom + 91f)
         drawRound(canvas, rect, 13f, Color.rgb(27, 40, 49))
         canvas.drawRoundRect(rect, 13f, 13f, panelStroke)
 
@@ -1825,16 +1888,27 @@ private class CivilizationView(context: Context) : View(context) {
             }
         }
         drawText(canvas, title, rect.left + 13f, rect.top + 27f, 13f, Color.rgb(245, 240, 226), true)
-        drawText(canvas, subtitle, rect.left + 13f, rect.top + 49f, 9f, Color.rgb(159, 176, 178), false)
-        drawText(canvas, game.victoryProgress(), rect.left + 13f, rect.top + 63f, 5.8f, Color.rgb(190, 170, 128), false)
+        drawText(canvas, subtitle, rect.left + 13f, rect.top + if (isCompactLandscape) 44f else 47f, if (isLandscape) 8f else 9f, Color.rgb(159, 176, 178), false)
+        drawText(canvas, game.victoryProgress(), rect.left + 13f, rect.top + if (isCompactLandscape) 62f else if (isLandscape) 68f else 63f, if (isLandscape) 5.4f else 5.8f, Color.rgb(190, 170, 128), false)
         drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 7f, 7.5f, Color.rgb(215, 181, 111), true)
     }
 
     private fun drawActionButtons(canvas: Canvas, w: Float) {
-        val top = mapRect.bottom + 100f
-        val bottom = top + 55f
-        val leftRect = RectF(14f, top, w / 2f - 5f, bottom)
-        val rightRect = RectF(w / 2f + 5f, top, w - 14f, bottom)
+        val top = if (isLandscape) mapRect.top + if (isCompactLandscape) 112f else 126f else mapRect.bottom + 100f
+        val leftRect: RectF
+        val rightRect: RectF
+        if (isLandscape) {
+            val left = mapRect.right + 10f
+            val right = w - 12f
+            val buttonHeight = if (isCompactLandscape) 34f else 43f
+            val buttonGap = if (isCompactLandscape) 6f else 8f
+            leftRect = RectF(left, top, right, top + buttonHeight)
+            rightRect = RectF(left, top + buttonHeight + buttonGap, right, top + buttonHeight * 2f + buttonGap)
+        } else {
+            val bottom = top + 55f
+            leftRect = RectF(14f, top, w / 2f - 5f, bottom)
+            rightRect = RectF(w / 2f + 5f, top, w - 14f, bottom)
+        }
         val unit = game.unitById(selectedUnitId)?.takeIf { it.owner == GameEngine.PLAYER }
         val city = game.cityAt(selectedHex)
 
@@ -1887,12 +1961,16 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawEndTurn(canvas: Canvas, w: Float, h: Float) {
-        endTurnRect = RectF(14f, h - 65f, w - 14f, h - 10f)
+        endTurnRect = if (isCompactLandscape) RectF(mapRect.right + 10f, h - 48f, w - 12f, h - 8f)
+            else if (isLandscape) RectF(mapRect.right + 10f, h - 62f, w - 12f, h - 10f)
+            else RectF(14f, h - 65f, w - 14f, h - 10f)
         drawRound(canvas, endTurnRect, 13f, if (game.victory) Color.rgb(116, 105, 62) else Color.rgb(197, 149, 70))
         drawCentered(canvas, if (game.victory) game.victoryTitle() else "ЗАВЕРШИТЬ ХОД   ›", endTurnRect.centerX(), endTurnRect.centerY() + 4f,
-            if (game.victory) 9.5f else 13f, Color.rgb(31, 39, 39), true)
+            if (game.victory) 8.5f else if (isCompactLandscape) 10f else 13f, Color.rgb(31, 39, 39), true)
         val research = game.nextTechnology()
-        drawText(canvas, "НАУКА: $research", 18f, h - 72f, 7f, Color.rgb(135, 157, 159), false)
+        drawText(canvas, "НАУКА: $research", if (isLandscape) mapRect.right + 14f else 18f,
+            h - if (isCompactLandscape) 53f else if (isLandscape) 68f else 72f,
+            if (isCompactLandscape) 5.6f else 6.5f, Color.rgb(135, 157, 159), false)
     }
 
     private fun handleAction(button: ButtonHit) {
@@ -1980,6 +2058,10 @@ private class CivilizationView(context: Context) : View(context) {
                 newGameRect.contains(x, y) -> { saveGame(); screen = AppScreen.MENU }
             }
             AppScreen.SETTINGS -> when {
+                languageRect.contains(x, y) -> {
+                    selectedLanguage = when (selectedLanguage) { "ru" -> "en"; "en" -> "zh-CN"; else -> "ru" }
+                    prefs.edit().putString("language", selectedLanguage).apply()
+                }
                 paletteRect.contains(x, y) -> {
                     highContrast = !highContrast
                     prefs.edit().putBoolean("high_contrast", highContrast).apply()
@@ -2069,6 +2151,7 @@ private class CivilizationView(context: Context) : View(context) {
         bold: Boolean,
         align: Paint.Align = Paint.Align.LEFT
     ) {
+        val localizedText = GameStrings.translate(text, selectedLanguage)
         textPaint.textSize = size
         textPaint.color = color
         textPaint.textAlign = align
@@ -2076,7 +2159,7 @@ private class CivilizationView(context: Context) : View(context) {
             "sans-serif",
             if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL
         )
-        canvas.drawText(text, x, y, textPaint)
+        canvas.drawText(localizedText, x, y, textPaint)
     }
 
     private fun drawCentered(canvas: Canvas, text: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean) {
