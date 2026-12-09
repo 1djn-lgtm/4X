@@ -33,9 +33,9 @@ run("player can move and establish a second city", function () {
   const moved = Core.moveUnit(game, settler.id, 2, 0);
   assert.equal(moved.ok, true);
   settler.moves = 1;
-  const secondTile = Core.tileAt(game, 3, 0);
+  const secondTile = Core.tileAt(game, 3, -1);
   secondTile.terrain = "plains";
-  const movedAgain = Core.moveUnit(game, settler.id, 3, 0);
+  const movedAgain = Core.moveUnit(game, settler.id, 3, -1);
   assert.equal(movedAgain.ok, true);
   const founded = Core.foundCity(game, settler.id);
   assert.equal(founded.ok, true);
