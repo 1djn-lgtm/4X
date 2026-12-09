@@ -86,9 +86,9 @@ func new_campaign(map_radius: int = 5, challenge: int = 1, world_seed: int = 202
     next_city_id = 1
     message = "Выбери поселенца и найди место для столицы"
     factions = [
-        {"id":"player","name":"Аурелия","title":"Союз вольных городов","color":"#d8ad62","relation":0,"war":false,"trade":0,"peace":0,"alliance":0,"gold":gold,"capital_id":-1,"aggression":35,"trait":"Сбалансированная экономика"},
-        {"id":"westmark","name":"Вестмарк","title":"Купеческая лига","color":"#72b8c2","relation":12,"war":false,"trade":0,"peace":0,"alliance":0,"gold":75,"capital_id":-1,"aggression":42,"trait":"Торговля и золото"},
-        {"id":"sylvanor","name":"Сильванор","title":"Лесное королевство","color":"#88b77d","relation":4,"war":false,"trade":0,"peace":0,"alliance":0,"gold":72,"capital_id":-1,"aggression":58,"trait":"Леса и развитие"}
+        {"id":"player","name":"Аурелия","title":"Союз вольных городов","color":"#d8ad62","relation":0,"war":false,"trade":0,"peace":0,"alliance":0,"gold":gold,"capital_id":-1,"aggression":35,"trait":"Гражданское равновесие","trait_effect":"+1 культура с каждого города"},
+        {"id":"westmark","name":"Вестмарк","title":"Купеческая лига","color":"#72b8c2","relation":12,"war":false,"trade":0,"peace":0,"alliance":0,"gold":75,"capital_id":-1,"aggression":42,"trait":"Купеческие караваны","trait_effect":"+4 золота державе каждый ход"},
+        {"id":"sylvanor","name":"Сильванор","title":"Лесное королевство","color":"#88b77d","relation":4,"war":false,"trade":0,"peace":0,"alliance":0,"gold":72,"capital_id":-1,"aggression":58,"trait":"Лесные мастера","trait_effect":"+1 производство в городах у леса"}
     ]
     _generate_map()
     units.append(_new_unit("settler", "player", 0, 0, 2))
@@ -329,6 +329,11 @@ func _advance_city_production(city: Dictionary) -> void:
         points += 1
     if "workshop" in city.get("buildings",[]):
         points += 2
+    if str(city.get("owner", "")) == "sylvanor":
+        for tile in tiles:
+            if tile.terrain in ["forest", "jungle"] and axial_distance(int(city.q), int(city.r), int(tile.q), int(tile.r)) <= 2:
+                points += 1
+                break
     city.progress += points
     if city.progress < int(order.cost):
         return
@@ -610,6 +615,8 @@ func end_turn() -> void:
         var city_gold := 3
         var city_science := 3
         var city_culture := 1
+        if str(city.owner) == "player":
+            city_culture += 1
         match str(city.focus):
             "food":
                 city_food += 3
@@ -748,7 +755,7 @@ func _nearest_open_step(q: int, r: int, target_q: int, target_r: int) -> Diction
 func _update_rivals() -> void:
     for faction in factions:
         if faction.id=="player": continue
-        faction.gold+=2
+        faction.gold += 4 if faction.id == "westmark" else 2
         if faction.trade>0:
             faction.trade-=1
             gold+=2
