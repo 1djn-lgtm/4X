@@ -80,7 +80,7 @@ func _build_interface() -> void:
     add_child(outer)
 
     var header = PanelContainer.new()
-    header.custom_minimum_size.y = 84
+    header.custom_minimum_size.y = 72
     _set_panel_style(header, PANEL, Color("#3d5a58"), 12)
     outer.add_child(header)
     var head_row = HBoxContainer.new()
@@ -177,7 +177,7 @@ func _build_interface() -> void:
     viewport_container = SubViewportContainer.new()
     viewport_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     viewport_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    viewport_container.custom_minimum_size = Vector2(470, 300)
+    viewport_container.custom_minimum_size = Vector2(310, 180)
     viewport_container.stretch = true
     viewport_container.mouse_filter = Control.MOUSE_FILTER_STOP
     viewport_container.gui_input.connect(_on_map_input)
@@ -190,7 +190,7 @@ func _build_interface() -> void:
     viewport_container.add_child(map_viewport)
 
     var side = PanelContainer.new()
-    side.custom_minimum_size.x = 292
+    side.custom_minimum_size.x = 270
     side.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _set_panel_style(side, PANEL, Color("#3d5a58"), 12)
     main_row.add_child(side)
@@ -224,7 +224,7 @@ func _build_interface() -> void:
     scroll.add_child(right_content)
 
     var footer = PanelContainer.new()
-    footer.custom_minimum_size.y = 56
+    footer.custom_minimum_size.y = 50
     _set_panel_style(footer, PANEL, Color("#3d5a58"), 10)
     outer.add_child(footer)
     var footer_row = HBoxContainer.new()
@@ -538,10 +538,7 @@ func _on_map_input(event: InputEvent) -> void:
         local = event.position
     else:
         return
-    if pixel_art:
-        local *= Vector2(map_viewport.size) / Vector2(viewport_container.size)
-    else:
-        return
+    local *= Vector2(map_viewport.size) / Vector2(viewport_container.size)
     var axial = Vector2i(999,999)
     if view_mode == "2D":
         axial = map_renderer.screen_to_hex(local)
