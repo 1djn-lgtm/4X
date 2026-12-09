@@ -24,8 +24,12 @@ func _run_tests() -> void:
     var game = StateScript.new()
     game.new_campaign(5, 1, 777)
     _check(game.tiles.size() == 91, "standard world has 91 hexes")
-    _check(game.factions.size() == 4, "four civilizations are created")
-    _check(game.units.size() >= 8, "player, rival and barbarian units are present")
+    _check(game.factions.size() == 3, "exactly three civilizations are created")
+    _check(game.factions.map(func(faction): return str(faction.id)).has("player") and
+        game.factions.map(func(faction): return str(faction.id)).has("westmark") and
+        game.factions.map(func(faction): return str(faction.id)).has("sylvanor"),
+        "the three playable nations are Aurelia, Westmark and Sylvanor")
+    _check(game.units.size() >= 7, "player, two rival civilizations and barbarians are present")
     _check(game.owned_units("westmark").any(func(unit): return unit.type == "settler"),
         "rival civilizations begin with settlers")
     _check(game.current_season() == "Весна", "new campaign starts in spring")
@@ -133,6 +137,72 @@ func _run_tests() -> void:
     culture.culture = 220
     culture._check_victory()
     _check(culture.victory == "culture", "culture victory needs 220 culture and three cities")
+
+    var research_game = StateScript.new()
+    research_game.new_campaign(5, 1, 909)
+    _check(research_game.is_tech_available("agriculture"), "first technology is available at start")
+    _check(not research_game.is_tech_available("astronomy"), "late technology is locked behind prerequisites")
+    _check(not research_game.choose_research("astronomy"), "player cannot skip the technology tree")
+    research_game.technologies.append("agriculture")
+    _check(research_game.is_tech_available("pottery") and research_game.is_tech_available("wheel"),
+        "agriculture unlocks pottery and the wheel")
+    _check(not research_game.is_tech_available("writing"), "writing remains locked until pottery")
+
+    var combat_game = StateScript.new()
+    combat_game.new_campaign(5, 1, 910)
+    var target_barbarian = combat_game.unit_at(0, -combat_game.radius)
+    target_barbarian.q = 1
+    target_barbarian.r = 0
+    target_barbarian.hp = 1
+    _check(combat_game.can_move(2, 1, 0), "military unit can engage an adjacent barbarian")
+    _check(combat_game.move_unit(2, 1, 0), "attack through movement resolves")
+    _check(combat_game.unit_by_id(2).q == 1 and combat_game.unit_by_id(2).r == 0 and
+        combat_game.unit_at(1, 0).is_empty() == false,
+        "victorious attacker occupies the cleared enemy hex")
+
+    var build_game = StateScript.new()
+    build_game.new_campaign(5, 1, 911)
+    build_game._new_city("player", "Test Capital", 0, 0, true)
+    build_game.gold = 50
+    _check(build_game.can_build_improvement(0, 1, "farm"), "farm placement is valid on nearby plains")
+    _check(not build_game.can_build_improvement(0, 1, "mine"), "mine cannot be placed on plains")
+    _check(not build_game.build_improvement(0, 1, "road"), "unknown improvements are rejected")
+
+    var ai_war_game = StateScript.new()
+    ai_war_game.new_campaign(5, 1, 912)
+    ai_war_game._faction("westmark").war = true
+    var player_target = ai_war_game.unit_by_id(1)
+    player_target.q = 0
+    player_target.r = 0
+    ai_war_game.units.erase(ai_war_game.unit_by_id(2))
+    var rival_warrior = ai_war_game.owned_units("westmark").filter(func(unit): return unit.type == "warrior")[0]
+    rival_warrior.q = 1
+    rival_warrior.r = 0
+    var player_hp_before = player_target.hp
+    ai_war_game._update_rival_military()
+    _check(player_target.hp < player_hp_before, "rival army attacks when war is active")
+
+    var legacy_game = StateScript.new()
+    legacy_game.new_campaign(5, 1, 913)
+    legacy_game._new_city("karajar", "Legacy city", 0, 3, true)
+    legacy_game.units.append(legacy_game._new_unit("warrior", "karajar", 0, 2, 2))
+    var legacy_save = legacy_game.to_dict()
+    legacy_save.version = 1
+    legacy_save.factions.append({"id":"karajar","name":"Кара-Джар","title":"Old nation","capital_id":-1})
+    var migrated_game = StateScript.new()
+    _check(migrated_game.restore(legacy_save), "legacy four-nation save migrates successfully")
+    _check(migrated_game.factions.size() == 3 and migrated_game.owned_cities("karajar").is_empty() and
+        migrated_game.owned_units("karajar").is_empty(),
+        "legacy save removes the retired fourth nation and its units")
+
+    var save_game = StateScript.new()
+    save_game.new_campaign(5, 1, 914)
+    _check(save_game.save_campaign(), "campaign saves successfully using temporary file")
+    save_game.gold += 10
+    _check(save_game.save_campaign(), "existing save is replaced safely with a backup")
+    var save_loaded = StateScript.new()
+    _check(save_loaded.load_campaign() and save_loaded.gold == save_game.gold,
+        "saved campaign can be loaded after replacement")
 
     loc.language = "en"
     _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
