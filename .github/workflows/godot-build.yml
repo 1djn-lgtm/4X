@@ -134,7 +134,7 @@ jobs:
           else
             cp -a "$RUNNER_TEMP/godot-templates/unpacked/." "$TEMPLATE_DIR/"
           fi
-          printf "4.7.2.stable\n" > "$TEMPLATE_DIR/version.txt"
+          printf "4.7.2.stable\\n" > "$TEMPLATE_DIR/version.txt"
           test -f "$TEMPLATE_DIR/android_debug.apk"
           test -f "$TEMPLATE_DIR/windows_release_x86_64.exe"
           test -f "$TEMPLATE_DIR/linux_release.x86_64"
@@ -175,6 +175,7 @@ jobs:
 
       - name: Verify exported packages
         run: |
+          set -euo pipefail
           test -s build/Empire-Rise-0.6.1.apk
           test -s build/Empire-Rise-0.6.1-Windows.exe
           test -s build/Empire-Rise-0.6.1-Linux.x86_64
@@ -191,15 +192,21 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish Godot 0.6.1 test release
-        if: github.ref == 'refs/heads/main'
+      - name: Publish Godot 0.6.1 downloadable release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/engine/godot-cross-platform'
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -euo pipefail
           TAG="godot-v0.6.1"
+          RELEASE_TITLE="Empire: Rise — Godot 0.6.1"
+          if [ "$GITHUB_REF" = "refs/heads/engine/godot-cross-platform" ]; then
+            TAG="godot-v0.6.1-preview"
+            RELEASE_TITLE="Empire: Rise — Godot 0.6.1 (preview)"
+          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64 --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$TAG" build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64               --repo "$GITHUB_REPOSITORY"               --title "Empire: Rise — Godot 0.6.1"               --notes "Test build on Godot 4.7.2 stable. Includes Android landscape APK, Windows and Linux desktop builds, exactly three civilizations (Aurelia, Westmark and Sylvanor), improved turn-based combat and AI, branching research, safer saves, polished 2D/2.5D/3D map modes, and RU/EN/ES localization. The Android package is debug-signed for sideload testing and is not a Play Store production release."               --prerelease
+            gh release create "$TAG" build/Empire-Rise-0.6.1.apk build/Empire-Rise-0.6.1-Windows.exe build/Empire-Rise-0.6.1-Linux.x86_64               --repo "$GITHUB_REPOSITORY"               --target "$GITHUB_SHA"               --title "$RELEASE_TITLE"               --notes "Test build on Godot 4.7.2 stable. Includes Android landscape APK, Windows and Linux desktop builds, exactly three civilizations (Aurelia, Westmark and Sylvanor), improved turn-based combat and AI, branching research, safer saves, polished 2D/2.5D/3D map modes, and RU/EN/ES localization. The Android package is debug-signed for sideload testing and is not a Play Store production release."               --prerelease
           fi
