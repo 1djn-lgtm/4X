@@ -24,7 +24,7 @@ func _load_settings() -> void:
     if language not in ["ru", "en", "es"]:
         language = "ru"
 
-func tr(source: String) -> String:
+func translate(source: String) -> String:
     if language == "ru" or source.is_empty():
         return source
     if translations.has(source):
