@@ -1087,6 +1087,7 @@ private class CivilizationView(context: Context) : View(context) {
     private var selectedLanguage = prefs.getString("language", "ru") ?: "ru"
     private val textScale get() = if (largeText) 1.12f else 1f
     private val isLandscape get() = width > height * 1.15f
+    private val isCompactLandscape get() = isLandscape && height / densityScale < 420f
     private var newGameRect = RectF()
     private var continueRect = RectF()
     private var codexRect = RectF()
@@ -1844,7 +1845,8 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawSelection(canvas: Canvas, w: Float) {
-        val rect = if (isLandscape) RectF(mapRect.right + 10f, mapRect.top, w - 12f, mapRect.top + 116f)
+        val selectionHeight = if (isCompactLandscape) 104f else 116f
+        val rect = if (isLandscape) RectF(mapRect.right + 10f, mapRect.top, w - 12f, mapRect.top + selectionHeight)
             else RectF(14f, mapRect.bottom + 9f, w - 14f, mapRect.bottom + 91f)
         drawRound(canvas, rect, 13f, Color.rgb(27, 40, 49))
         canvas.drawRoundRect(rect, 13f, 13f, panelStroke)
@@ -1886,20 +1888,22 @@ private class CivilizationView(context: Context) : View(context) {
             }
         }
         drawText(canvas, title, rect.left + 13f, rect.top + 27f, 13f, Color.rgb(245, 240, 226), true)
-        drawText(canvas, subtitle, rect.left + 13f, rect.top + 47f, if (isLandscape) 8f else 9f, Color.rgb(159, 176, 178), false)
-        drawText(canvas, game.victoryProgress(), rect.left + 13f, rect.top + if (isLandscape) 68f else 63f, if (isLandscape) 5.4f else 5.8f, Color.rgb(190, 170, 128), false)
-        drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 8f, 7.5f, Color.rgb(215, 181, 111), true)
+        drawText(canvas, subtitle, rect.left + 13f, rect.top + if (isCompactLandscape) 44f else 47f, if (isLandscape) 8f else 9f, Color.rgb(159, 176, 178), false)
+        drawText(canvas, game.victoryProgress(), rect.left + 13f, rect.top + if (isCompactLandscape) 62f else if (isLandscape) 68f else 63f, if (isLandscape) 5.4f else 5.8f, Color.rgb(190, 170, 128), false)
+        drawText(canvas, "${game.playerCities().size} ГОРОД(А)  ·  ${game.score()} ОЧКОВ", rect.left + 13f, rect.bottom - 7f, 7.5f, Color.rgb(215, 181, 111), true)
     }
 
     private fun drawActionButtons(canvas: Canvas, w: Float) {
-        val top = if (isLandscape) mapRect.top + 126f else mapRect.bottom + 100f
+        val top = if (isLandscape) mapRect.top + if (isCompactLandscape) 112f else 126f else mapRect.bottom + 100f
         val leftRect: RectF
         val rightRect: RectF
         if (isLandscape) {
             val left = mapRect.right + 10f
             val right = w - 12f
-            leftRect = RectF(left, top, right, top + 43f)
-            rightRect = RectF(left, top + 51f, right, top + 94f)
+            val buttonHeight = if (isCompactLandscape) 34f else 43f
+            val buttonGap = if (isCompactLandscape) 6f else 8f
+            leftRect = RectF(left, top, right, top + buttonHeight)
+            rightRect = RectF(left, top + buttonHeight + buttonGap, right, top + buttonHeight * 2f + buttonGap)
         } else {
             val bottom = top + 55f
             leftRect = RectF(14f, top, w / 2f - 5f, bottom)
@@ -1957,14 +1961,16 @@ private class CivilizationView(context: Context) : View(context) {
     }
 
     private fun drawEndTurn(canvas: Canvas, w: Float, h: Float) {
-        endTurnRect = if (isLandscape) RectF(mapRect.right + 10f, h - 62f, w - 12f, h - 10f)
+        endTurnRect = if (isCompactLandscape) RectF(mapRect.right + 10f, h - 48f, w - 12f, h - 8f)
+            else if (isLandscape) RectF(mapRect.right + 10f, h - 62f, w - 12f, h - 10f)
             else RectF(14f, h - 65f, w - 14f, h - 10f)
         drawRound(canvas, endTurnRect, 13f, if (game.victory) Color.rgb(116, 105, 62) else Color.rgb(197, 149, 70))
         drawCentered(canvas, if (game.victory) game.victoryTitle() else "ЗАВЕРШИТЬ ХОД   ›", endTurnRect.centerX(), endTurnRect.centerY() + 4f,
-            if (game.victory) 9.5f else 13f, Color.rgb(31, 39, 39), true)
+            if (game.victory) 8.5f else if (isCompactLandscape) 10f else 13f, Color.rgb(31, 39, 39), true)
         val research = game.nextTechnology()
         drawText(canvas, "НАУКА: $research", if (isLandscape) mapRect.right + 14f else 18f,
-            h - if (isLandscape) 68f else 72f, 6.5f, Color.rgb(135, 157, 159), false)
+            h - if (isCompactLandscape) 53f else if (isLandscape) 68f else 72f,
+            if (isCompactLandscape) 5.6f else 6.5f, Color.rgb(135, 157, 159), false)
     }
 
     private fun handleAction(button: ButtonHit) {
