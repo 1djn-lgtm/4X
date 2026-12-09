@@ -1,90 +1,60 @@
-# Empire: Rise — Android 4X strategy
+# Empire: Rise — 4X strategy
 
-An original, offline-first, turn-based civilization strategy game for Android phones. The interface is drawn natively with Android Canvas; the project does not embed an HTML game or WebView.
+Оригинальная пошаговая 4X-стратегия для Android и настольных компьютеров. Проект развивается на основе опыта Unciv и Civilization: карта из гексов, города, ресурсы, наука, дипломатия, войны и несколько путей к победе. Графика, код и игровой контент создаются для Empire: Rise самостоятельно.
 
-## Version 0.5.0
+## Текущая ветка: Godot 0.6.0
 
-- Main menu, campaign setup, pause, chronicle, settings and a technology-tree screen.
-- Three map sizes: 37, 61 and 91 hexes; nine terrain types and strategic resources.
-- Three AI rival civilizations with different economic, research and military personalities.
-- AI city expansion, settler and warrior recruitment, barbarian hunting, war-time movement and sieges.
-- Trade routes, non-aggression pacts, alliances, diplomatic gifts, declarations of war and peace offers.
-- City ownership, defensive strength and capture by siege.
-- Fifteen research milestones with economy bonuses.
-- Three victory paths: capture two rival capitals, unlock Astronomy and control four cities, or reach 220 culture with three cities; progress is visible during play.
-- Auto-save of map, units, cities, rival economies, relations, treaties and research.
-- Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
-- Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
-- Improved Android hex rendering for rivers and wonders, plus cultural resource display.
-- Offline play; no account, ads, analytics or network permission.
+Главная новая версия собирается на **Godot 4.7.2 stable**. Старый Kotlin/Canvas-клиент оставлен в репозитории как временная совместимая сборка до завершения миграции.
 
-## Four-language architecture
+- Один игровой мир и одни правила на Android и ПК.
+- 2D-атласная карта с туманом войны, территориями, реками, ресурсами и чудесами природы.
+- 2.5D-режим с наклонной ортографической камерой.
+- 3D-режим с перспективной камерой и низкополигональными ландшафтами, городами и отрядами.
+- Pixel Art — отдельный низкоразрешённый режим карты с nearest-neighbour масштабированием.
+- Качество графики: низкое, среднее, высокое.
+- Три языка: русский, английский и испанский.
+- На телефонах интерфейс и сцена работают в альбомной ориентации; на ПК доступны широкий оконный и полноэкранный режимы.
+- Оффлайн-сохранения, локальные настройки языка и графики.
 
-- **Kotlin** — Android UI, game loop, nation simulation, diplomacy, campaign state and persistence.
-- **C++17 / Android NDK / JNI** — deterministic axial-hex distance and seeded map helpers. Kotlin fallback is retained.
-- **Python 3** — economy and AI design validation, balance simulator and unit tests in `tools/balance`.
-- **JavaScript / Node.js** — development-time SVG map preview with biomes and strategic resources in `tools/map-preview`.
+## Структура
 
-There is no HTML source to translate: the previous game was already native Kotlin. The new tools are separated by purpose instead of placing unrelated runtimes inside the APK.
+- `godot/` — основной игровой проект Godot: игровая модель, UI, 2D/3D-карта, локализация, тесты и export presets.
+- `app/` — прежняя Android-реализация на Kotlin + C++ (временный fallback).
+- `tools/balance/` — Python-инструменты для проверки баланса.
+- `tools/map-preview/` — JavaScript-просмотрщик гекс-карт.
+- `web/` — прежний экспериментальный браузерный клиент, оставлен как архив исходников; активных iPhone/PWA-сборок больше нет.
+- `docs/` — дизайн и технические заметки.
 
-## Build and tests
+## Запуск Godot
 
-GitHub Actions validates Python balance and nation rules, checks and runs the JavaScript map preview, installs Android NDK/CMake, builds the Android debug APK, uploads the APK artifact and publishes a prerelease.
+Установи Godot **4.7.2 stable**, затем открой папку `godot/` как проект. Основная сцена: `res://scenes/main.tscn`.
 
-Local build requirements: JDK 17, Android SDK Platform 35, NDK 27.0.12077973, CMake 3.22.1 and Gradle 8.9.
+Проверка игрового ядра и переводов:
 
 ```bash
-python3 -m unittest tools/balance/test_balance.py
-node --check tools/map-preview/preview.js
-node tools/map-preview/preview.js tools/map-preview/sample-map.json /tmp/empire-map.svg
-gradle --no-daemon clean assembleDebug
+godot --headless --editor --path godot --quit
+godot --headless --path godot --script res://tests/test_suite.gd
 ```
 
-Install on a connected device:
+Экспорт через presets:
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+mkdir -p build
+godot --headless --path godot --export-release "Android" build/Empire-Rise.apk
+godot --headless --path godot --export-release "Windows Desktop" build/Empire-Rise.exe
+godot --headless --path godot --export-release "Linux/X11" build/Empire-Rise.x86_64
 ```
 
-## Strategy systems
+Для экспорта нужны соответствующие Godot export templates. Для Android дополнительно настраиваются JDK 17 и Android SDK. CI загружает APK и настольные сборки как отдельные артефакты.
 
-See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](docs/DESIGN.md) and [technical architecture](docs/ARCHITECTURE.md).
+## Игровой цикл
 
-## Android details
+Разведка → основание городов → экономика и население → выбор исследований → дипломатия или война → достижение одной из побед:
 
-- Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
-- Minimum Android: 6.0 (API 23)
-- Compile / target SDK: 35
-- Version: `0.5.0` (versionCode 5)
-- Permissions requested: none
+1. **Доминирование:** захватить две столицы соперников.
+2. **Наука:** открыть астрономию и контролировать четыре города.
+3. **Культура:** накопить 220 культуры и удерживать три города.
 
-The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.
+## Старый Android fallback
 
-
-## iPhone / Web version 0.5.0
-
-A separate Progressive Web App is available in `web/`. It uses the same strategic design language and provides a responsive, touch-first client for Safari on iPhone, iPad and desktop browsers.
-
-When the GitHub Pages deployment workflow is complete, open:
-
-**https://1djn-lgtm.github.io/4X/**
-
-On iPhone, open that page in Safari, tap Share → Add to Home Screen, and enable Open as Web App when offered. The service worker caches the client for offline reopening after its first successful load. Save data is kept in local browser storage; use Export JSON / Import JSON to move a campaign between devices.
-
-The web client adds a 15-technology progression tree, four rival civilizations counting the player, city production/focus, buildings and tile improvements, diplomatic gifts and agreements, trade, war, sieges and three victory paths. It is not a native iOS App Store binary.
-
-Web tests:
-
-```bash
-node --check web/game-core.js
-node --check web/app.js
-node --check web/sw.js
-node web/tests.js
-```
-
-See [web setup and iPhone installation](web/README.md).
-
-
-### Enable iPhone hosting once
-
-GitHub Pages is not automatically enabled for this repository. Before the public iPhone URL can go live, the repository owner needs to open **Settings → Pages**, choose **GitHub Actions** as the deployment source, and save. Then run **Actions → iPhone Web App → Run workflow**. The target URL is https://1djn-lgtm.github.io/4X/ after the deploy job succeeds.
+Kotlin-клиент компилируется workflow `Android fallback build (Canvas)`; он также локализован на RU/EN/ES и принудительно работает в альбомной ориентации. Это не основная графическая линия 0.6.0 — для новой графики и ПК используется Godot.
