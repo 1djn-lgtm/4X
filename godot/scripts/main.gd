@@ -12,6 +12,21 @@ const TEXT := Color("#f0e8d5")
 const MUTED := Color("#9badab")
 const GREEN := Color("#315d4a")
 const RED := Color("#8f4e3f")
+const TERRAIN_RU := {
+    "plains":"Равнина","forest":"Лес","hills":"Холмы","mountain":"Горы",
+    "water":"Вода","desert":"Пустыня","jungle":"Джунгли","tundra":"Тундра","marsh":"Болото"
+}
+const RESOURCE_RU := {
+    "wheat":"Зерно","iron":"Железо","horses":"Кони","gems":"Самоцветы","fish":"Рыба"
+}
+const CITY_FOCUS := [
+    {"id":"balanced","name":"Сбалансировано"},
+    {"id":"food","name":"Еда"},
+    {"id":"production","name":"Производство"},
+    {"id":"gold","name":"Золото"},
+    {"id":"science","name":"Наука"},
+    {"id":"culture","name":"Культура"}
+]
 
 var game
 var selected_hex := Vector2i.ZERO
@@ -40,7 +55,13 @@ var current_detail_label: Label
 
 func _ready() -> void:
     game = StateScript.new()
-    game.new_campaign(5, 1, int(Time.get_unix_time_from_system()) % 2000000000)
+    if not game.load_campaign():
+        game.new_campaign(5, 1, int(Time.get_unix_time_from_system()) % 2000000000)
+        game.save_campaign()
+    var first_unit = game.owned_units("player")
+    if not first_unit.is_empty():
+        selected_unit_id = first_unit[0].id
+        selected_hex = Vector2i(first_unit[0].q, first_unit[0].r)
     _build_interface()
     _create_map_view()
     _refresh_all()
@@ -59,7 +80,7 @@ func _build_interface() -> void:
     add_child(outer)
 
     var header = PanelContainer.new()
-    header.custom_minimum_size.y = 68
+    header.custom_minimum_size.y = 84
     _set_panel_style(header, PANEL, Color("#3d5a58"), 12)
     outer.add_child(header)
     var head_row = HBoxContainer.new()
@@ -95,7 +116,7 @@ func _build_interface() -> void:
         resource_labels[entry[0]] = value_label
 
     var control_box = VBoxContainer.new()
-    control_box.custom_minimum_size.x = 300
+    control_box.custom_minimum_size.x = 326
     control_box.add_theme_constant_override("separation", 3)
     head_row.add_child(control_box)
     var controls = HBoxContainer.new()
@@ -111,7 +132,7 @@ func _build_interface() -> void:
 
     quality_picker = OptionButton.new()
     for item in ["Низкое","Среднее","Высокое"]:
-        quality_picker.add_item(item)
+        quality_picker.add_item(Loc.translate(item))
     quality_picker.selected = 1
     quality_picker.custom_minimum_size.x = 94
     quality_picker.item_selected.connect(_on_quality_changed)
@@ -136,6 +157,18 @@ func _build_interface() -> void:
     turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     control_box.add_child(turn_label)
 
+    var save_actions = HBoxContainer.new()
+    save_actions.add_theme_constant_override("separation", 6)
+    control_box.add_child(save_actions)
+    var save_button = _button("СОХРАНИТЬ", false)
+    save_button.custom_minimum_size.y = 26
+    save_button.pressed.connect(_save_campaign)
+    save_actions.add_child(save_button)
+    var new_button = _button("НОВАЯ ПАРТИЯ", false)
+    new_button.custom_minimum_size.y = 26
+    new_button.pressed.connect(_confirm_new_campaign)
+    save_actions.add_child(new_button)
+
     var main_row = HBoxContainer.new()
     main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
     main_row.add_theme_constant_override("separation", 8)
@@ -144,7 +177,7 @@ func _build_interface() -> void:
     viewport_container = SubViewportContainer.new()
     viewport_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     viewport_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    viewport_container.custom_minimum_size = Vector2(580, 420)
+    viewport_container.custom_minimum_size = Vector2(470, 300)
     viewport_container.stretch = true
     viewport_container.mouse_filter = Control.MOUSE_FILTER_STOP
     viewport_container.gui_input.connect(_on_map_input)
@@ -157,7 +190,7 @@ func _build_interface() -> void:
     viewport_container.add_child(map_viewport)
 
     var side = PanelContainer.new()
-    side.custom_minimum_size.x = 350
+    side.custom_minimum_size.x = 292
     side.size_flags_vertical = Control.SIZE_EXPAND_FILL
     _set_panel_style(side, PANEL, Color("#3d5a58"), 12)
     main_row.add_child(side)
@@ -222,6 +255,7 @@ func _create_map_view() -> void:
 
 func _sync_map_view() -> void:
     if map_renderer == null: return
+    viewport_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel_art else CanvasItem.TEXTURE_FILTER_LINEAR
     if view_mode == "2D":
         map_renderer.configure(game, selected_hex, Rect2(Vector2.ZERO, Vector2(map_viewport.size)), pixel_art)
     else:
@@ -233,7 +267,12 @@ func _notification(what: int) -> void:
 
 func _resize_map_viewport() -> void:
     if viewport_container == null or map_viewport == null: return
-    var new_size = Vector2i(maxi(1, int(viewport_container.size.x)), maxi(1, int(viewport_container.size.y)))
+    var scale_factor := 0.42 if pixel_art else 1.0
+    var new_size = Vector2i(
+        maxi(1, int(viewport_container.size.x * scale_factor)),
+        maxi(1, int(viewport_container.size.y * scale_factor))
+    )
+    viewport_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if pixel_art else CanvasItem.TEXTURE_FILTER_LINEAR
     if map_viewport.size != new_size:
         map_viewport.size = new_size
         _sync_map_view()
@@ -278,10 +317,10 @@ func _show_selection() -> void:
         title = city.name
         description = "Население: " + str(city.population) + " · Оборона: " + str(city.defense)
     elif not tile.is_empty():
-        title = Loc.translate(str(tile.terrain).capitalize())
+        title = Loc.translate(TERRAIN_RU.get(str(tile.terrain), str(tile.terrain)))
         description = "Река" if tile.river else "Открой соседние клетки и развивай земли"
-        if str(tile.wonder) != "": description += " · " + Loc.translate(tile.wonder)
-        if str(tile.resource) != "": description += " · " + Loc.translate(str(tile.resource))
+        if str(tile.wonder) != "": description += " · " + Loc.translate(str(tile.wonder))
+        if str(tile.resource) != "": description += " · " + Loc.translate(RESOURCE_RU.get(str(tile.resource), str(tile.resource)))
     _section(title)
     _muted(description)
     _muted("ЦЕЛИ КАМПАНИИ")
@@ -316,10 +355,17 @@ func _show_cities() -> void:
         _section(city.name + (" · СТОЛИЦА" if city.capital else ""))
         _muted("Население " + str(city.population) + " · Оборона " + str(city.defense))
         var focus = OptionButton.new()
-        for option in ["balanced","food","production","gold","science","culture"]:
-            focus.add_item(Loc.translate(option.capitalize()))
-        focus.item_selected.connect(func(index: int, city_id: int = city.id):
-            city.focus = ["balanced","food","production","gold","science","culture"][index]
+        var current_focus := 0
+        for index in range(CITY_FOCUS.size()):
+            focus.add_item(Loc.translate(CITY_FOCUS[index].name))
+            if CITY_FOCUS[index].id == city.focus:
+                current_focus = index
+        focus.select(current_focus)
+        var city_id = city.id
+        focus.item_selected.connect(func(index: int):
+            for target_city in game.cities:
+                if target_city.id == city_id:
+                    target_city.focus = CITY_FOCUS[index].id
             game.save_campaign()
             _refresh_all()
         )
@@ -350,13 +396,14 @@ func _show_diplomacy() -> void:
         _section(str(faction.name))
         _muted(str(faction.title) + " · " + str(faction.relation) + "/100")
         _muted("Война" if faction.war else ("Союз" if faction.alliance > 0 else "Мир"))
-        for item in [
+        var offers = [
             ["ПОДАРОК · 20 ◈","gift"],
             ["ТОРГОВЛЯ · 15 ◈","trade"],
             ["НЕНАПАДЕНИЕ · 10 ◈","nonaggression"],
-            ["СОЮЗ","alliance"],
-            ["ОБЪЯВИТЬ ВОЙНУ","war"]
-        ]:
+            ["СОЮЗ","alliance"]
+        ]
+        offers.append(["ПРЕДЛОЖИТЬ МИР","peace"] if faction.war else ["ОБЪЯВИТЬ ВОЙНУ","war"])
+        for item in offers:
             var button = _button(item[0], false)
             button.pressed.connect(func(owner: String = faction.id, action: String = item[1]):
                 var success = game.diplomacy(owner, action)
@@ -445,9 +492,17 @@ func _number(value: int) -> String:
     return String.num_int64(value)
 
 func _on_map_input(event: InputEvent) -> void:
-    if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+    var local := Vector2.ZERO
+    if event is InputEventMouseButton:
+        if not event.pressed or event.button_index != MOUSE_BUTTON_LEFT:
+            return
+        local = event.position
+    elif event is InputEventScreenTouch:
+        if not event.pressed:
+            return
+        local = event.position
+    else:
         return
-    var local = event.position
     var axial = Vector2i(999,999)
     if view_mode == "2D":
         axial = map_renderer.screen_to_hex(local)
@@ -517,8 +572,7 @@ func _on_quality_changed(index: int) -> void:
 
 func _on_pixel_toggled(pressed: bool) -> void:
     pixel_art = pressed
-    if view_mode == "2D":
-        _sync_map_view()
+    _resize_map_viewport()
 
 func _on_language_changed(index: int) -> void:
     Loc.language = ["ru","en","es"][index]
