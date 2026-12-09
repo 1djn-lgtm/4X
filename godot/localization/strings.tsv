@@ -44,11 +44,9 @@ key	en	es
 Вольный	Liberty	Libertad
 Вестмарк	Westmark	Westmark
 Сильванор	Sylvanor	Silvanor
-Кара-Джар	Karajar	Karajar
 Союз вольных городов	League of Free Cities	Liga de Ciudades Libres
 Купеческая лига	Merchant League	Liga Mercantil
 Лесное королевство	Woodland Kingdom	Reino del Bosque
-Степная держава	Steppe Realm	Reino de la Estepa
 Созидатели	Builders	Constructores
 Торговцы	Merchants	Comerciantes
 Учёные	Scholars	Eruditos
@@ -203,3 +201,17 @@ key	en	es
 ХОД	TURN	TURNO
 ПОДАРОК	GIFT	REGALO
 СОЮЗ	ALLIANCE	ALIANZA
+ТВОЯ НАЦИЯ	YOUR NATION	TU NACIÓN
+Гражданское равновесие	Civic Balance	Equilibrio cívico
+Купеческие караваны	Merchant Caravans	Caravanas mercantes
+Лесные мастера	Forest Craftspeople	Artesanos del bosque
++1 культура с каждого города	+1 culture from each city	+1 de cultura por ciudad
++4 золота державе каждый ход	+4 gold for the nation each turn	+4 de oro para la nación por turno
++1 производство в городах у леса	+1 production in cities near forests	+1 de producción en ciudades cerca de bosques
+Сначала изучи необходимые технологии	Research the required technologies first	Investiga primero las tecnologías necesarias
+Нужно подходящее место рядом с твоим городом и 12 золота	You need a suitable tile near your city and 12 gold	Necesitas una casilla adecuada cerca de tu ciudad y 12 de oro
+Победа в бою: клетка занята	Victory in combat: hex captured	Victoria en combate: casilla ocupada
+Вражеский отряд уничтожен	Enemy unit destroyed	Unidad enemiga destruida
+Враг ранен. Нужна ещё одна атака	Enemy wounded. Another attack is needed	Enemigo herido. Se necesita otro ataque
+Варвары уничтожили твой отряд	Barbarians destroyed your unit	Los bárbaros destruyeron tu unidad
+Город	City	Ciudad
