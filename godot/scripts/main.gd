@@ -503,6 +503,10 @@ func _on_map_input(event: InputEvent) -> void:
         local = event.position
     else:
         return
+    if pixel_art:
+        local *= Vector2(map_viewport.size) / Vector2(viewport_container.size)
+    else:
+        return
     var axial = Vector2i(999,999)
     if view_mode == "2D":
         axial = map_renderer.screen_to_hex(local)
