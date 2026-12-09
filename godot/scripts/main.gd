@@ -311,7 +311,10 @@ func _show_selection() -> void:
     var title := "Неизведанная территория"
     var description := "Отправь отряд, чтобы открыть эту часть карты"
     if not unit.is_empty() and unit.owner == "player" and unit.q == selected_hex.x and unit.r == selected_hex.y:
-        title = "Поселенец" if unit.type == "settler" else "Воин"
+        title = {
+            "settler":"Поселенец","warrior":"Воин","scout":"Разведчик",
+            "archer":"Лучник","spearman":"Копейщик"
+        }.get(str(unit.type), "Отряд")
         description = "Здоровье: " + str(unit.hp) + " · Ходы: " + str(unit.moves)
     elif not city.is_empty():
         title = city.name
@@ -332,14 +335,18 @@ func _show_selection() -> void:
     if own_unit:
         if unit.type == "settler":
             _action_button("ОСНОВАТЬ ГОРОД", "found", game.can_found(unit.id))
-            _action_button("ПЕРЕМЕСТИТЬ", "move", unit.moves > 0)
-        else:
+        elif unit.type != "scout":
             _action_button("ОСАДИТЬ ГОРОД", "siege", game.can_siege(unit.id))
             _action_button("АТАКОВАТЬ", "attack", unit.moves > 0)
-            _action_button("УКРЕПИТЬСЯ", "fortify", unit.moves > 0)
+        _action_button("ПЕРЕМЕСТИТЬ", "move", unit.moves > 0)
+        _action_button("УКРЕПИТЬСЯ", "fortify", unit.moves > 0)
     elif not city.is_empty() and city.owner == "player":
-        _action_button("ВОИН · 25 ◈", "recruit_warrior", game.gold >= 25)
-        _action_button("ПОСЕЛЕНЕЦ · 45 ◈", "recruit_settler", game.gold >= 45)
+        _muted("ПРОИЗВОДСТВО · " + str(city.production if city.production != "" else "Очередь пуста"))
+        _action_button("ОЧЕРЕДЬ: ВОИН", "queue_warrior", city.production != "warrior")
+        _action_button("ОЧЕРЕДЬ: РАЗВЕДЧИК", "queue_scout", city.production != "scout")
+        _action_button("ОЧЕРЕДЬ: ЛУЧНИК", "queue_archer", city.production != "archer")
+        _action_button("ОЧЕРЕДЬ: КОПЕЙЩИК", "queue_spearman", city.production != "spearman")
+        _action_button("ОЧЕРЕДЬ: ПОСЕЛЕНЕЦ", "queue_settler", city.production != "settler")
     elif not tile.is_empty() and tile.discovered:
         _action_button("ПОСТРОИТЬ ФЕРМУ · 12 ◈", "farm", game.gold >= 12 and tile.improvement == "")
         _action_button("ПОСТРОИТЬ РУДНИК · 12 ◈", "mine", game.gold >= 12 and tile.improvement == "")
@@ -370,6 +377,34 @@ func _show_cities() -> void:
             _refresh_all()
         )
         right_content.add_child(focus)
+        _muted("Очередь производства")
+        var production = OptionButton.new()
+        production.add_item("Без очереди")
+        production.set_item_metadata(0, "")
+        var selected_order := 0
+        for order in game.production_orders(city_id):
+            production.add_item(Loc.translate(str(order.name)) + " · " + str(order.cost))
+            production.set_item_metadata(production.item_count - 1, str(order.id))
+            if str(order.id) == str(city.production):
+                selected_order = production.item_count - 1
+        production.select(selected_order)
+        production.item_selected.connect(func(index: int, target_city_id: int = city_id, picker: OptionButton = production):
+            var order_id = str(picker.get_item_metadata(index))
+            if order_id.is_empty():
+                for target_city in game.cities:
+                    if target_city.id == target_city_id:
+                        target_city.production = ""
+                        target_city.progress = 0
+            else:
+                game.set_city_production(target_city_id, order_id)
+            game.save_campaign()
+            _refresh_all()
+        )
+        right_content.add_child(production)
+        if str(city.production) != "":
+            var current = game._production_order(str(city.production))
+            if not current.is_empty():
+                _muted("Прогресс: " + str(city.progress) + " / " + str(current.cost))
 
 func _show_research() -> void:
     _section("АКАДЕМИЯ НАУК")
@@ -557,6 +592,19 @@ func _on_action_pressed(action: String) -> void:
         "fortify":
             var unit = game.unit_by_id(selected_unit_id)
             if not unit.is_empty(): unit.fortified = true; unit.moves = 0
+        "queue":
+            if selected_city_id >= 0:
+                game.set_city_production(selected_city_id, "warrior")
+        "queue_warrior":
+            if selected_city_id >= 0: game.set_city_production(selected_city_id, "warrior")
+        "queue_scout":
+            if selected_city_id >= 0: game.set_city_production(selected_city_id, "scout")
+        "queue_archer":
+            if selected_city_id >= 0: game.set_city_production(selected_city_id, "archer")
+        "queue_spearman":
+            if selected_city_id >= 0: game.set_city_production(selected_city_id, "spearman")
+        "queue_settler":
+            if selected_city_id >= 0: game.set_city_production(selected_city_id, "settler")
     game.save_campaign()
     _refresh_all()
 
