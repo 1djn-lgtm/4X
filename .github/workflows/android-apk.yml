@@ -1,4 +1,4 @@
-name: Android APK
+name: Android fallback build (Canvas)
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -49,23 +49,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Empire-Rise-0.5-Android-APK
+          name: Empire-Rise-Legacy-Canvas-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish APK prerelease
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          if gh release view mobile-v0.5.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload mobile-v0.5.0 "$APK" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create mobile-v0.5.0 "$APK" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Empire: Rise — Android 0.5.0" \
-              --notes "Тестовая версия 0.5.0: три условия победы (военное доминирование, научное превосходство и культурное наследие), индикатор целей кампании и совместимость со старыми сохранениями. APK подписан стандартным debug-ключом." \
-              --prerelease
-          fi
