@@ -441,10 +441,15 @@ func _show_research() -> void:
 
 func _show_diplomacy() -> void:
     _section("ДИПЛОМАТИЧЕСКИЙ СОВЕТ")
+    var player_faction = game._faction("player")
+    if not player_faction.is_empty():
+        _section(str(player_faction.name) + " · " + Loc.translate("ТВОЯ НАЦИЯ"))
+        _muted(str(player_faction.trait) + ": " + str(player_faction.trait_effect))
     for faction in game.factions:
         if faction.id == "player": continue
         _section(str(faction.name))
         _muted(str(faction.title) + " · " + str(faction.relation) + "/100")
+        _muted(str(faction.trait) + ": " + str(faction.trait_effect))
         _muted("Война" if faction.war else ("Союз" if faction.alliance > 0 else "Мир"))
         var offers = [
             ["ПОДАРОК · 20 ◈","gift"],
