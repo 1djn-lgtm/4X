@@ -1055,7 +1055,12 @@ func save_campaign() -> bool:
         return false
     file.store_string(JSON.stringify(to_dict()))
     file.flush()
+    var write_error = file.get_error()
     file.close()
+    if write_error != OK:
+        DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
+        message = "Не удалось записать файл сохранения"
+        return false
     var target_absolute = ProjectSettings.globalize_path(target_path)
     var temp_absolute = ProjectSettings.globalize_path(temp_path)
     var backup_absolute = ProjectSettings.globalize_path(backup_path)
@@ -1074,8 +1079,7 @@ func save_campaign() -> bool:
             DirAccess.rename_absolute(backup_absolute, target_absolute)
         message = "Не удалось завершить сохранение"
         return false
-    if FileAccess.file_exists(backup_path):
-        DirAccess.remove_absolute(backup_absolute)
+    # Keep one known-good previous save for recovery if the newest file is damaged.
     return true
 
 func load_campaign() -> bool:
@@ -1086,7 +1090,9 @@ func load_campaign() -> bool:
         var file = FileAccess.open(path, FileAccess.READ)
         if file == null:
             continue
-        var parsed = JSON.parse_string(file.get_as_text())
+        var serialized = file.get_as_text()
+        file.close()
+        var parsed = JSON.parse_string(serialized)
         if typeof(parsed) == TYPE_DICTIONARY and restore(parsed):
             return true
     return false
