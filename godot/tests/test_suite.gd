@@ -83,6 +83,7 @@ func _run_tests() -> void:
 
     var science = StateScript.new()
     science.new_campaign(5,1,100)
+    science._new_city("player","Capital",0,0)
     for point in [Vector2i(2,2),Vector2i(-2,2),Vector2i(2,-2)]:
         science._new_city("player","Science " + str(science.cities.size()),point.x,point.y)
     science.technologies.append("astronomy")
@@ -91,6 +92,7 @@ func _run_tests() -> void:
 
     var culture = StateScript.new()
     culture.new_campaign(5,1,101)
+    culture._new_city("player","Capital",0,0)
     culture._new_city("player","Culture One",2,1)
     culture._new_city("player","Culture Two",3,0)
     culture.culture = 220
@@ -100,7 +102,7 @@ func _run_tests() -> void:
     loc.language = "en"
     _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
     loc.language = "es"
-    _check(loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
+    _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
     loc.language = "ru"
     _check(loc.tr("ДИПЛОМАТИЯ") == "ДИПЛОМАТИЯ", "Russian localization stays original")
 
