@@ -12,6 +12,9 @@ An original, offline-first, turn-based civilization strategy game for Android ph
 - City ownership, defensive strength and capture by siege.
 - Fifteen research milestones with economy bonuses.
 - Auto-save of map, units, cities, rival economies, relations, treaties and research.
+- Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
+- Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
+- Improved Android hex rendering for rivers and wonders, plus cultural resource display.
 - Offline play; no account, ads, analytics or network permission.
 
 ## Four-language architecture
@@ -42,10 +45,6 @@ Install on a connected device:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-- Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
-- Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
-- Improved Android hex rendering for rivers and wonders, plus cultural resource display.
-
 ## Strategy systems
 
 See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](docs/DESIGN.md) and [technical architecture](docs/ARCHITECTURE.md).
@@ -55,7 +54,7 @@ See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](do
 - Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
 - Minimum Android: 6.0 (API 23)
 - Compile / target SDK: 35
-- Version: `0.4.0` (versionCode 3)
+- Version: `0.4.0` (versionCode 4)
 - Permissions requested: none
 
 The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.
