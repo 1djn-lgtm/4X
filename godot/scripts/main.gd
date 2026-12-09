@@ -248,10 +248,10 @@ func _refresh_header() -> void:
     resource_labels.food.text = _number(game.food)
     resource_labels.science.text = _number(game.science)
     resource_labels.culture.text = _number(game.culture)
-    turn_label.text = Loc.tr("ХОД") + " " + str(game.turn) + " · " + Loc.tr(game.current_season()).to_upper()
-    message_label.text = Loc.tr(game.message)
-    score_label.text = Loc.tr("ОЧКИ") + " " + str(game.score())
-    end_turn_button.text = Loc.tr("ИМПЕРИЯ ПРОЦВЕТАЕТ") if game.game_over else Loc.tr("ЗАВЕРШИТЬ ХОД  ›")
+    turn_label.text = Loc.translate("ХОД") + " " + str(game.turn) + " · " + Loc.translate(game.current_season()).to_upper()
+    message_label.text = Loc.translate(game.message)
+    score_label.text = Loc.translate("ОЧКИ") + " " + str(game.score())
+    end_turn_button.text = Loc.translate("ИМПЕРИЯ ПРОЦВЕТАЕТ") if game.game_over else Loc.translate("ЗАВЕРШИТЬ ХОД  ›")
 
 func _refresh_side_panel() -> void:
     for child in right_content.get_children():
@@ -278,10 +278,10 @@ func _show_selection() -> void:
         title = city.name
         description = "Население: " + str(city.population) + " · Оборона: " + str(city.defense)
     elif not tile.is_empty():
-        title = Loc.tr(str(tile.terrain).capitalize())
+        title = Loc.translate(str(tile.terrain).capitalize())
         description = "Река" if tile.river else "Открой соседние клетки и развивай земли"
-        if str(tile.wonder) != "": description += " · " + Loc.tr(tile.wonder)
-        if str(tile.resource) != "": description += " · " + Loc.tr(str(tile.resource))
+        if str(tile.wonder) != "": description += " · " + Loc.translate(tile.wonder)
+        if str(tile.resource) != "": description += " · " + Loc.translate(str(tile.resource))
     _section(title)
     _muted(description)
     _muted("ЦЕЛИ КАМПАНИИ")
@@ -317,7 +317,7 @@ func _show_cities() -> void:
         _muted("Население " + str(city.population) + " · Оборона " + str(city.defense))
         var focus = OptionButton.new()
         for option in ["balanced","food","production","gold","science","culture"]:
-            focus.add_item(Loc.tr(option.capitalize()))
+            focus.add_item(Loc.translate(option.capitalize()))
         focus.item_selected.connect(func(index: int, city_id: int = city.id):
             city.focus = ["balanced","food","production","gold","science","culture"][index]
             game.save_campaign()
@@ -368,14 +368,14 @@ func _show_diplomacy() -> void:
 
 func _show_journal() -> void:
     _section("ЛЕТОПИСЬ И ЦЕЛИ")
-    _muted("Ход " + str(game.turn) + " · " + Loc.tr(game.current_era()))
+    _muted("Ход " + str(game.turn) + " · " + Loc.translate(game.current_era()))
     _muted("Очки империи: " + str(game.score()))
     _section("ТРИ ПУТИ К ПОБЕДЕ")
     _muted("Доминирование · " + str(_captured_capitals()) + "/2 столицы")
     _muted("Наука · " + ("Астрономия открыта" if "astronomy" in game.technologies else "Астрономия не изучена") + " · " + str(game.owned_cities().size()) + "/4 города")
     _muted("Культура · " + str(game.culture) + "/220 · " + str(game.owned_cities().size()) + "/3 города")
     for entry in game.events:
-        _muted("ХОД " + str(entry.turn) + " · " + Loc.tr(str(entry.text)))
+        _muted("ХОД " + str(entry.turn) + " · " + Loc.translate(str(entry.text)))
 
 func _captured_capitals() -> int:
     var count := 0
@@ -387,22 +387,22 @@ func _captured_capitals() -> int:
     return count
 
 func _section(text: String) -> void:
-    right_content.add_child(_label(Loc.tr(text), 13, GOLD, true))
+    right_content.add_child(_label(Loc.translate(text), 13, GOLD, true))
 
 func _muted(text: String) -> void:
-    var label = _label(Loc.tr(text), 10, MUTED)
+    var label = _label(Loc.translate(text), 10, MUTED)
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     right_content.add_child(label)
 
 func _action_button(title: String, action: String, enabled: bool) -> void:
-    var button = _button(Loc.tr(title), action == "found")
+    var button = _button(Loc.translate(title), action == "found")
     button.disabled = not enabled
     button.pressed.connect(_on_action_pressed.bind(action))
     right_content.add_child(button)
 
 func _button(text: String, primary: bool) -> Button:
     var button = Button.new()
-    button.text = Loc.tr(text)
+    button.text = Loc.translate(text)
     button.custom_minimum_size.y = 34
     button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     button.add_theme_font_size_override("font_size", 11)
@@ -422,7 +422,7 @@ func _button(text: String, primary: bool) -> Button:
 
 func _label(text: String, size: int = 11, tint: Color = TEXT, bold: bool = false) -> Label:
     var label = Label.new()
-    label.text = Loc.tr(text)
+    label.text = Loc.translate(text)
     label.add_theme_font_size_override("font_size", size)
     label.add_theme_color_override("font_color", tint)
     if bold:
@@ -461,7 +461,7 @@ func _select_hex(q: int, r: int) -> void:
         var success = game.move_unit(selected_unit_id, q, r)
         move_mode = false
         if not success:
-            message_label.text = Loc.tr(game.message)
+            message_label.text = Loc.translate(game.message)
         else:
             var moved = game.unit_by_id(selected_unit_id)
             if not moved.is_empty():
