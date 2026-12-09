@@ -383,7 +383,9 @@
       const source = entry[0];
       const target = entry[locale];
       if (!source || !target) continue;
-      const escaped = source.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\      const pattern = new RegExp(source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");");
+      const escaped = source.split("").map(character =>
+        "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character
+      ).join("");
       const wordStart = /^[А-Яа-яЁё]/.test(source);
       const wordEnd = /[А-Яа-яЁё]$/.test(source);
       const pattern = new RegExp((wordStart ? "(?<![А-Яа-яЁё])" : "") + escaped +
