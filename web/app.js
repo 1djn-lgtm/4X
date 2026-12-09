@@ -161,7 +161,7 @@
         " m0 " + (-r*.34) + " l" + (-r*.36) + " " + (r*.34) + '" stroke="#d7e5df" stroke-width="1.4" opacity=".8"/>';
     } else if (tile.terrain === "marsh") {
       art += '<path d="M' + (x-r*.4) + " " + (y-r*.1) + " q" + (r*.18) + " -.15 " + (r*.36) + " 0 t" + (r*.36) + " 0" +
-        ' M' + (x-r*.3) + " " + (y+r*.2) + " q" + (r*.15) + " -.15 " + (r*.3) + " 0 t" + (r*.3) + " 0"' +
+        ' M' + (x-r*.3) + " " + (y+r*.2) + " q" + (r*.15) + " -.15 " + (r*.3) + " 0 t" + (r*.3) + " 0" +
         ' fill="none" stroke="#c7d4a0" stroke-width="1.4" opacity=".7"/>';
     } else {
       art += '<path d="M' + (x-r*.3) + " " + (y+r*.16) + " l" + (r*.22) + " " + (-r*.29) +
