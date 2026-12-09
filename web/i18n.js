@@ -380,9 +380,10 @@
     if (locale === 0 || !text) return String(text == null ? "" : text);
     let result = String(text);
     for (const entry of sortedEntries) {
+      if (!Array.isArray(entry) || typeof entry[0] !== "string") continue;
       const source = entry[0];
       const target = entry[locale];
-      if (!source || !target) continue;
+      if (!source || typeof target !== "string" || !target) continue;
       const escaped = source.split("").map(character =>
         "\\^$.*+?()[]{}|".includes(character) ? "\\" + character : character
       ).join("");
