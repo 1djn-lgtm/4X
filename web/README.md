@@ -1,0 +1,52 @@
+# Empire: Rise — iPhone Web Edition
+
+The web client is a responsive, offline-capable Progressive Web App (PWA). It is designed for Safari on iPhone and also works on desktop browsers.
+
+## Play
+
+After GitHub Pages is enabled and the deployment workflow completes, open:
+
+https://1djn-lgtm.github.io/4X/
+
+### Add to iPhone Home Screen
+
+1. Open the link in **Safari** (not an in-app browser).
+2. Tap **Share**.
+3. Choose **Add to Home Screen**.
+4. Enable **Open as Web App**, if Safari shows that option, then tap **Add**.
+
+The app caches its files after the first successful load. Campaign state is stored in this browser on this device. Use **Export JSON** in the game to move a save to another browser or device.
+
+## Features
+
+- Touch-friendly, responsive hex map with fog of war, faction borders, rivers, terrain, resources and natural wonders.
+- Four civilizations: player plus three AI rivals with different economic, scientific and military tendencies.
+- City founding, settlement expansion, population, city focus and production queues.
+- Buildings: granary, library, barracks, market, walls, monument, university, harbor and workshop.
+- Units: settlers, warriors, archers, spearmen, scouts and rival armies.
+- Strategic improvements: farms, mines, lumber mills and pastures.
+- Fifteen technologies across four eras, with prerequisites and selected research.
+- Diplomacy: gifts, trade agreements, non-aggression pacts, alliances, war and peace.
+- AI expansion, production, movement, attacks and sieges.
+- Three victory paths: domination, science and culture.
+- Local auto-save, manual export/import and an in-game chronicle.
+- Service-worker cache for offline reopening after the first load.
+
+## Local development and tests
+
+No build step or npm dependencies are required:
+
+\`\`\`bash
+node --check web/game-core.js
+node --check web/app.js
+node --check web/sw.js
+node web/tests.js
+\`\`\`
+
+Open \`web/index.html\` through a local static HTTP server (service workers require HTTPS or localhost).
+
+## Privacy and limitations
+
+The web version does not require an account, backend, analytics, ads, or network permissions. It stores campaigns in browser localStorage and caches its application files with a service worker. Browser data can be cleared by iOS or by the user; export important campaigns periodically.
+
+This is a playable prototype, not a fully balanced commercial strategy game. Diplomacy, trade logistics, AI pathfinding, sieges and victory conditions are intentionally lightweight. Test on current iOS Safari and a range of screen sizes before wider distribution.

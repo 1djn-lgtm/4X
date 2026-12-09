@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Empire: Rise — Восхождение империй",
+  "short_name": "Empire Rise",
+  "description": "Офлайн 4X-стратегия о становлении цивилизации.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101a1e",
+  "theme_color": "#101a1e",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

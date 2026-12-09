@@ -55,3 +55,27 @@ See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](do
 - Permissions requested: none
 
 The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.
+
+
+## iPhone / Web version 0.4.0
+
+A separate Progressive Web App is available in `web/`. It uses the same strategic design language and provides a responsive, touch-first client for Safari on iPhone, iPad and desktop browsers.
+
+When the GitHub Pages deployment workflow is complete, open:
+
+**https://1djn-lgtm.github.io/4X/**
+
+On iPhone, open that page in Safari, tap Share → Add to Home Screen, and enable Open as Web App when offered. The service worker caches the client for offline reopening after its first successful load. Save data is kept in local browser storage; use Export JSON / Import JSON to move a campaign between devices.
+
+The web client adds a 15-technology progression tree, four rival civilizations counting the player, city production/focus, buildings and tile improvements, diplomatic gifts and agreements, trade, war, sieges and three victory paths. It is not a native iOS App Store binary.
+
+Web tests:
+
+```bash
+node --check web/game-core.js
+node --check web/app.js
+node --check web/sw.js
+node web/tests.js
+```
+
+See [web setup and iPhone installation](web/README.md).

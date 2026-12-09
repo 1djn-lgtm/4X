@@ -89,3 +89,16 @@ These values are initial prototype targets, not a final balance. The Python simu
 - Important actions auto-save.
 - Accessibility settings affect the live interface.
 - The game is offline and requests no unnecessary permissions.
+
+
+## iPhone web client design
+
+The PWA follows the same night-slate / old-gold atlas theme but adapts the layout for touch:
+- a compact safe-area-aware top resource strip;
+- a large thumb-scrollable hex map;
+- a contextual command panel below the map;
+- a fixed five-destination bottom navigation bar;
+- no hover-only critical controls;
+- system-font fallback and no external font dependency, so core UI remains available offline.
+
+Safari's Add to Home Screen mode uses the standalone display mode, theme metadata and a local service-worker cache. The browser build uses localStorage for one active campaign plus JSON import/export for backup.
