@@ -1756,7 +1756,7 @@ private class CivilizationView(context: Context) : View(context) {
         val city = game.cityAt(selectedHex)
         val tile = game.tile(selectedHex)
         val title: String
-        val subtitle
+        val subtitle: String
         when {
             moveMode && unit != null -> {
                 title = "Куда отправить: ${unit.kind.title.lowercase()}"
