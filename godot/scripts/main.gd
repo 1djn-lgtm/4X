@@ -352,7 +352,7 @@ func _show_selection() -> void:
             _action_button("ОСНОВАТЬ ГОРОД", "found", game.can_found(unit.id))
         elif unit.type != "scout":
             _action_button("ОСАДИТЬ ГОРОД", "siege", game.can_siege(unit.id))
-            _action_button("АТАКОВАТЬ", "attack", unit.moves > 0)
+            _action_button("АТАКОВАТЬ", "attack", game.can_attack_nearby(unit.id))
         _action_button("ПЕРЕМЕСТИТЬ", "move", unit.moves > 0)
         _action_button("УКРЕПИТЬСЯ", "fortify", unit.moves > 0)
     elif not city.is_empty() and city.owner == "player":
