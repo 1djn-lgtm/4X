@@ -1350,6 +1350,70 @@ private class CivilizationView(context: Context) : View(context) {
             return
         }
 
+        if (w > h) {
+            val card = RectF(16f, 86f, w * 0.43f, h - 66f)
+            drawRound(canvas, card, 15f, Color.rgb(29, 43, 50))
+            canvas.drawRoundRect(card, 15f, 15f, panelStroke)
+            fillPaint.color = rival.profile.color
+            canvas.drawCircle(card.left + 34f, card.top + 34f, 22f, fillPaint)
+            drawCentered(canvas, rival.profile.emblem, card.left + 34f, card.top + 41f, 20f, Color.rgb(24, 34, 39), true)
+            drawFitText(canvas, rival.profile.name, card.left + 68f, card.top + 29f, card.width() - 172f, 15f, 9f, Color.rgb(246, 239, 220), true)
+            drawFitText(canvas, rival.profile.title, card.left + 68f, card.top + 48f, card.width() - 172f, 8f, 6f, Color.rgb(167, 184, 178), false)
+            diplomacyPrevRect = RectF(card.right - 93f, card.top + 8f, card.right - 55f, card.top + 54f)
+            diplomacyNextRect = RectF(card.right - 48f, card.top + 8f, card.right - 10f, card.top + 54f)
+            drawCentered(canvas, "‹", diplomacyPrevRect.centerX(), diplomacyPrevRect.centerY() + 6f, 23f, Color.rgb(220, 189, 128), true)
+            drawCentered(canvas, "›", diplomacyNextRect.centerX(), diplomacyNextRect.centerY() + 6f, 23f, Color.rgb(220, 189, 128), true)
+            drawText(canvas, rival.relationshipName(), card.left + 14f, card.top + 82f, 9f,
+                if (rival.atWar) Color.rgb(224, 120, 97) else Color.rgb(225, 190, 119), true)
+            drawText(canvas, rival.relation.toString() + " / 100", card.right - 14f, card.top + 82f, 8f, Color.rgb(196, 206, 192), true, Paint.Align.RIGHT)
+            val relationBar = RectF(card.left + 14f, card.top + 91f, card.right - 14f, card.top + 98f)
+            drawRound(canvas, relationBar, 4f, Color.rgb(53, 65, 68))
+            drawRound(canvas, RectF(relationBar.left, relationBar.top, relationBar.left + relationBar.width() * ((rival.relation + 100f) / 200f).coerceIn(0f, 1f), relationBar.bottom), 4f, rival.profile.color)
+            drawFitText(canvas, rival.relationDescription(), card.left + 14f, card.top + 120f, card.width() - 28f, 8f, 6f, Color.rgb(191, 202, 190), false)
+            drawFitText(canvas, "ХАРАКТЕР: " + rival.profile.temperament + " · " + rival.aiMood, card.left + 14f, card.top + 144f, card.width() - 28f, 7f, 5f, Color.rgb(221, 188, 121), true)
+            drawFitText(canvas, "ГОРОДА: " + game.rivalCities(rival.profile.id).size + " · АРМИЯ: " + game.rivalArmySize(rival.profile.id) + " · КАЗНА: " + rival.gold,
+                card.left + 14f, card.top + 165f, card.width() - 28f, 7f, 5f, Color.rgb(147, 171, 168), false)
+            drawFitText(canvas, "ПОСЛЕДНЕЕ: " + rival.lastAction, card.left + 14f, card.bottom - 34f, card.width() - 28f, 7f, 5f, Color.rgb(211, 218, 202), false)
+            diplomacyBackRect = menuButtonAt(canvas, RectF(card.left + 12f, card.bottom - 27f, card.right - 12f, card.bottom - 5f), "НАЗАД К ИМПЕРИИ", false)
+
+            diplomacyActionRects.clear()
+            val actions = listOf(
+                Triple(0, "ТОРГОВЫЙ ДОГОВОР", "15 ◈ · 10 ходов"),
+                Triple(1, "НЕНАПАДЕНИЕ", "10 ◈ · 10 ходов"),
+                Triple(2, "ВОЕННЫЙ СОЮЗ", "Нужны доверие и договоры"),
+                Triple(3, "ДИПЛОМАТИЧЕСКИЙ ДАР", "20 ◈ · +22 доверия"),
+                Triple(4, if (rival.atWar) "ПРЕДЛОЖИТЬ МИР" else "ОБЪЯВИТЬ ВОЙНУ", if (rival.atWar) "Перемирие и выплата" else "Разрывает договоры")
+            )
+            val areaLeft = w * 0.46f
+            val areaRight = w - 16f
+            val gap = 10f
+            val colW = (areaRight - areaLeft - gap) / 2f
+            actions.forEachIndexed { index, item ->
+                val row = index / 2
+                val colIndex = index % 2
+                val x = areaLeft + colIndex * (colW + gap)
+                val rect = if (index == 4) RectF(areaLeft, 86f + row * 76f, areaRight, 86f + row * 76f + 62f)
+                    else RectF(x, 86f + row * 76f, x + colW, 86f + row * 76f + 62f)
+                val enabled = when (item.first) {
+                    0 -> !rival.atWar && rival.tradeTurns == 0 && game.gold >= 15 && rival.relation + rival.profile.commerce / 4 >= -5
+                    1 -> !rival.atWar && rival.nonAggressionTurns == 0 && game.gold >= 10 && rival.relation >= -35
+                    2 -> !rival.atWar && rival.relation >= 55 && rival.tradeTurns > 0 && rival.nonAggressionTurns > 0
+                    3 -> !rival.atWar && game.gold >= 20
+                    else -> true
+                }
+                drawRound(canvas, rect, 9f, when {
+                    !enabled -> Color.rgb(38, 49, 54)
+                    item.first == 4 && !rival.atWar -> Color.rgb(105, 61, 52)
+                    else -> Color.rgb(48, 73, 71)
+                })
+                drawFitText(canvas, item.second, rect.left + 8f, rect.top + 25f, rect.width() - 16f, 8f, 6f,
+                    if (enabled) Color.rgb(244, 235, 216) else Color.rgb(109, 127, 131), true)
+                drawFitText(canvas, item.third, rect.left + 8f, rect.top + 45f, rect.width() - 16f, 6.5f, 5f, Color.rgb(161, 177, 166), false)
+                diplomacyActionRects += rect to item.first
+            }
+            return
+        }
+
         val card = RectF(16f, 96f, w - 16f, 286f)
         drawRound(canvas, card, 15f, Color.rgb(29, 43, 50))
         canvas.drawRoundRect(card, 15f, 15f, panelStroke)
@@ -1427,6 +1491,36 @@ private class CivilizationView(context: Context) : View(context) {
 
     private fun drawTechnologyTree(canvas: Canvas, w: Float, h: Float) {
         drawBackdrop(canvas, w, h)
+        if (w > h) {
+            drawText(canvas, "ДЕРЕВО ТЕХНОЛОГИЙ", 20f, 38f, 18f * textScale, Color.rgb(244, 237, 220), true)
+            drawText(canvas, "НАУКА: " + game.technologyScience() + " · 15 ОТКРЫТИЙ", 20f, 59f, 8f, Color.rgb(149, 169, 169), false)
+            val nodes = game.technologyTree()
+            val currentIndex = nodes.indices.firstOrNull { !game.technologyUnlocked(it) } ?: -1
+            val colGap = 9f
+            val colW = (w - 48f - colGap * 2f) / 3f
+            nodes.forEachIndexed { index, node ->
+                val col = index / 5
+                val row = index % 5
+                val x = 16f + col * (colW + colGap)
+                val y = 80f + row * 42f
+                val rect = RectF(x, y, x + colW, y + 36f)
+                val done = game.technologyUnlocked(index)
+                drawRound(canvas, rect, 7f, if (done) Color.rgb(42, 75, 62) else Color.rgb(28, 42, 49))
+                if (!done && index == currentIndex) {
+                    strokePaint.color = Color.rgb(224, 183, 104)
+                    strokePaint.strokeWidth = 1f
+                    canvas.drawRoundRect(rect, 7f, 7f, strokePaint)
+                }
+                drawText(canvas, if (done) "✓" else (index + 1).toString().padStart(2, '0'), rect.left + 8f, rect.centerY() + 4f, 7f,
+                    if (done) Color.rgb(235, 206, 140) else Color.rgb(126, 151, 152), true)
+                drawFitText(canvas, node.first, rect.left + 30f, rect.centerY() + 4f, rect.width() - 65f, 8f, 5.5f,
+                    Color.rgb(238, 233, 217), done)
+                drawText(canvas, node.second.toString(), rect.right - 9f, rect.centerY() + 4f, 7f, Color.rgb(163, 183, 176), false, Paint.Align.RIGHT)
+            }
+            drawFitText(canvas, "СЛЕДУЮЩАЯ ЦЕЛЬ: " + game.nextTechnology(), 20f, h - 20f, w - 210f, 7f, 5.5f, Color.rgb(226, 188, 111), true)
+            technologyBackRect = menuButtonAt(canvas, RectF(w - 160f, h - 49f, w - 16f, h - 9f), "НАЗАД", true)
+            return
+        }
         drawText(canvas, "ДЕРЕВО ТЕХНОЛОГИЙ", 21f, 53f, 18f * textScale, Color.rgb(244, 237, 220), true)
         drawText(canvas, "Наука: " + game.technologyScience() + " · изучай новые эпохи", 21f, 76f, 8f, Color.rgb(149, 169, 169), false)
         val nodes = game.technologyTree()
