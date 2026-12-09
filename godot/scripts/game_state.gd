@@ -595,7 +595,8 @@ func end_turn() -> void:
     if turn%4==0:
         _resolve_world_event()
     for unit in units:
-        if unit.owner=="player": unit.moves=1
+        if unit.owner=="player":
+            unit.moves = 2 if unit.type == "scout" else 1
     _update_barbarians()
     _update_rivals()
     _complete_research()
