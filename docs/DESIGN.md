@@ -128,4 +128,5 @@ Android saves now store the selected victory type. Save format v4 reads earlier 
 - The PC edition wraps the same browser-rendered game client in a sandboxed Electron window. Local save data stays on the PC.
 - PC keyboard controls: WASD or arrows to move the selected unit, Space/Enter to end a turn, 1–5 to switch panels, Escape to open or close settings.
 - Android and PC expose a language setting for Russian, English and Simplified Chinese. The default language is Russian.
+- Android precompiles the translation dictionaries at startup so localization does not allocate regular expressions during map drawing.
 - The iPhone PWA deployment target was removed; supported deliverables are Android APK and desktop packages.
