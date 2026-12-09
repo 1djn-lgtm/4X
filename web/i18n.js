@@ -301,7 +301,7 @@
     ["Производство: ","Production: ","生产："],
     ["Выбери отряд или клетку на карте.","Select a unit or tile on the map.","在地图上选择部队或地块。"],
     ["Всё технологии изучены","All technologies researched","所有科技均已研究"],
-    ["Все технологии изучены","All technologies researched","所有科技均已研究"]
+    ["Все технологии изучены","All technologies researched","所有科技均已研究"],
     ["Союз вольных городов","Free Cities League","自由城邦联盟"],
     ["Лесное королевство","Sylvan Kingdom","森林王国"],
     ["Купеческая лига","Merchant League","商人联盟"],
