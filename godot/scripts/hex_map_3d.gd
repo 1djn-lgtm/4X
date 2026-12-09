@@ -155,8 +155,9 @@ func _build_trees(pos: Vector3, terrain: String) -> void:
         add_child(trunk)
         var foliage = MeshInstance3D.new()
         foliage.add_to_group("map_generated")
-        var cone = ConeMesh.new()
-        cone.radius = 0.34 if terrain == "forest" else 0.40
+        var cone = CylinderMesh.new()
+        cone.top_radius = 0.0
+        cone.bottom_radius = 0.34 if terrain == "forest" else 0.40
         cone.height = 0.82
         cone.radial_segments = 6
         foliage.mesh = cone
@@ -167,8 +168,9 @@ func _build_trees(pos: Vector3, terrain: String) -> void:
 func _build_mountain(pos: Vector3) -> void:
     var peak = MeshInstance3D.new()
     peak.add_to_group("map_generated")
-    var cone = ConeMesh.new()
-    cone.radius = 0.68
+    var cone = CylinderMesh.new()
+    cone.top_radius = 0.0
+    cone.bottom_radius = 0.68
     cone.height = 1.55
     cone.radial_segments = 6
     peak.mesh = cone
@@ -177,8 +179,9 @@ func _build_mountain(pos: Vector3) -> void:
     add_child(peak)
     var snow = MeshInstance3D.new()
     snow.add_to_group("map_generated")
-    var cap = ConeMesh.new()
-    cap.radius = 0.30
+    var cap = CylinderMesh.new()
+    cap.top_radius = 0.0
+    cap.bottom_radius = 0.30
     cap.height = 0.55
     cap.radial_segments = 6
     snow.mesh = cap
@@ -275,8 +278,9 @@ func _build_city(city: Dictionary) -> void:
     add_child(keep)
     var roof = MeshInstance3D.new()
     roof.add_to_group("map_generated")
-    var cone = ConeMesh.new()
-    cone.radius = 0.37
+    var cone = CylinderMesh.new()
+    cone.top_radius = 0.0
+    cone.bottom_radius = 0.37
     cone.height = 0.42
     cone.radial_segments = 4
     roof.mesh = cone
