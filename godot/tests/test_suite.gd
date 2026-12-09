@@ -3,8 +3,6 @@ extends SceneTree
 const StateScript = preload("res://scripts/game_state.gd")
 const LocalizationScript = preload("res://scripts/localization.gd")
 var loc
-const LocalizationScript = preload("res://scripts/localization.gd")
-var loc
 
 var failures := 0
 var checks := 0
@@ -100,7 +98,7 @@ func _run_tests() -> void:
     _check(culture.victory == "culture", "culture victory needs 220 culture and three cities")
 
     loc.language = "en"
-    _check(loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
+    _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACY", "English localization resolves")
     loc.language = "es"
     _check(loc.tr("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
     loc.language = "ru"
