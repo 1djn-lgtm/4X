@@ -3,7 +3,9 @@
   const C = window.EmpireCore;
   if (!C) return;
   const root = document.getElementById("app");
+  const I18n = window.EmpireI18n;
   const SAVE_KEY = "empire-rise-web-campaign-v3";
+  let language = I18n ? I18n.getLanguage() : "ru";
   let game = null;
   let panel = "map";
   let selected = null;
@@ -18,7 +20,15 @@
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
     });
   }
-  function fmt(value) { return Math.floor(Number(value) || 0).toLocaleString("ru-RU"); }
+  function fmt(value) { return I18n ? I18n.formatNumber(value, language) : Math.floor(Number(value) || 0).toLocaleString("ru-RU"); }
+  function languagePicker() {
+    const current = I18n ? language : "ru";
+    return '<div class="language-row"><label for="language-select">Язык</label><select id="language-select" data-language aria-label="Язык">' +
+      '<option value="ru" ' + (current === "ru" ? "selected" : "") + '>Русский</option>' +
+      '<option value="en" ' + (current === "en" ? "selected" : "") + '>English</option>' +
+      '<option value="zh-CN" ' + (current === "zh-CN" ? "selected" : "") + '>中文</option>' +
+      '</select></div>';
+  }
   function f(id) { return C.faction(game, id); }
   function selectedUnit() {
     return selected && selected.type === "unit" ? game.units.find(function (u) { return u.id === selected.id; }) : null;
@@ -506,7 +516,8 @@
       '<p class="menu-intro">Создай империю, исследуй забытые земли, заключай союзы и выбери путь к величию. Мир меняется с каждым новым походом.</p>' +
       '<div class="modal-buttons"><button class="btn primary" data-action="new-game">Новая империя</button>' +
       (saved?'<button class="btn" data-action="continue">Продолжить</button>':"") + '</div>' +
-      '<div class="install-hint">На iPhone: открой страницу в Safari → «Поделиться» → «На экран Домой». После первого открытия игра сможет работать офлайн.</div>' +
+      '<div class="install-hint">ПК: WASD или стрелки — движение · Пробел — завершить ход · 1–5 — вкладки.</div>' +
+      languagePicker() +
       '<div class="save-row"><span class="badge gold">4X · ПОШАГОВАЯ</span><span class="badge blue">OFFLINE READY</span></div></section></div>' +
       renderToast();
   }
@@ -524,17 +535,22 @@
   function renderSettingsModal() {
     return '<div class="modal-scrim"><section class="modal"><div class="eyebrow">УПРАВЛЕНИЕ ПАРТИЕЙ</div><h2>Сохранение и данные</h2><p>Кампания сохраняется автоматически в локальном хранилище браузера. Экспорт пригодится для переноса между устройствами.</p>' +
       '<div class="modal-buttons"><button class="btn" data-action="save-export">Экспорт JSON</button><button class="btn" data-action="save-import">Импорт JSON</button></div>' +
+      languagePicker() +
       '<div class="save-row"><button class="btn danger" data-action="delete-save">Удалить сохранение</button><button class="btn ghost" data-action="close-settings">Закрыть</button></div>' +
-      '<div class="install-hint">В Safari сохранение привязано к этому сайту и устройству. Экспортируй файл, чтобы перенести партию.</div></section></div>';
+      '<div class="install-hint">Кампания хранится локально на этом компьютере. Экспортируй файл для переноса.</div></section></div>';
   }
 
   function render() {
     if (panel === "setup") root.innerHTML = renderSetup();
     else if (!game) root.innerHTML = renderMenu();
     else root.innerHTML = renderGame();
+    if (I18n) {
+      I18n.apply(root, language);
+      document.documentElement.lang = language;
+    }
     if (toastMessage) {
       const node=document.querySelector(".toast");
-      if (node) { node.textContent=toastMessage; if (toastTimer) node.classList.add("show"); }
+      if (node) { node.textContent=I18n ? I18n.translateText(toastMessage, language) : toastMessage; if (toastTimer) node.classList.add("show"); }
     }
   }
 
@@ -567,6 +583,14 @@
     };
     input.click();
   }
+
+  root.addEventListener("change",function(event){
+    const target = event.target;
+    if (target && target.matches("[data-language]")) {
+      language = I18n ? I18n.setLanguage(target.value) : "ru";
+      render();
+    }
+  });
 
   root.addEventListener("click",function(event){
     const target=event.target.closest("[data-action],[data-tab],[data-hex]");
@@ -616,8 +640,59 @@
     else if(action==="siege"){const unit=selectedUnit();const enemy=game.cities.find(function(c){return c.owner!=="player"&&f(c.owner).atWar&&C.axialDistance(c,unit)===1;});if(enemy)actionResult(C.siegeCity(game,unit.id,enemy.id));}
   });
 
-  if ("serviceWorker" in navigator && location.protocol.indexOf("http")===0) {
-    window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});
-  }
+  window.addEventListener("keydown", function(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const active = document.activeElement;
+    if (active && ["INPUT","SELECT","TEXTAREA"].includes(active.tagName)) return;
+    if (!game) return;
+    const key = event.key.toLowerCase();
+    const tabs = ["map","cities","diplomacy","research","journal"];
+    if (key >= "1" && key <= "5") {
+      event.preventDefault();
+      panel = tabs[Number(key) - 1];
+      moveMode = false;
+      render();
+      return;
+    }
+    if (key === " " || key === "enter") {
+      event.preventDefault();
+      const result = C.endTurn(game);
+      if (!result.ok) message(result.message);
+      save();
+      render();
+      return;
+    }
+    if (key === "escape") {
+      event.preventDefault();
+      showSettings = !showSettings;
+      render();
+      return;
+    }
+    const directions = {
+      arrowup:[0,-1], w:[0,-1],
+      arrowdown:[0,1], s:[0,1],
+      arrowleft:[-1,0], a:[-1,0],
+      arrowright:[1,0], d:[1,0]
+    };
+    const delta = directions[key];
+    if (delta) {
+      event.preventDefault();
+      const unit = selectedUnit();
+      if (!unit || unit.owner !== "player") {
+        message("Выбери свой отряд на карте.");
+        return;
+      }
+      const result = C.moveUnit(game, unit.id, unit.q + delta[0], unit.r + delta[1]);
+      if (result.ok) {
+        const moved = game.units.find(function(u){return u.id===unit.id;});
+        if (moved) selected = {type:"unit",id:moved.id};
+        moveMode = false;
+        save();
+        message(result.message);
+      } else message(result.message);
+      render();
+    }
+  });
+
   render();
 })();

@@ -120,3 +120,12 @@ Safari's Add to Home Screen mode uses the standalone display mode, theme metadat
 - **Cultural legacy:** accumulate 220 culture while controlling at least three cities.
 
 Android saves now store the selected victory type. Save format v4 reads earlier Android saves (versions 1–3) without discarding campaign state. The iPhone chronicle displays live progress toward all three conditions.
+
+
+## v0.6 — Android landscape and desktop
+
+- Android uses a fixed landscape orientation. The map occupies the left side; selected unit/city information, orders and end-turn control occupy the right side.
+- The PC edition wraps the same browser-rendered game client in a sandboxed Electron window. Local save data stays on the PC.
+- PC keyboard controls: WASD or arrows to move the selected unit, Space/Enter to end a turn, 1–5 to switch panels, Escape to open or close settings.
+- Android and PC expose a language setting for Russian, English and Simplified Chinese. The default language is Russian.
+- The iPhone PWA deployment target was removed; supported deliverables are Android APK and desktop packages.

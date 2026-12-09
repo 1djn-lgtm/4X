@@ -1,8 +1,8 @@
-# Empire: Rise — Android 4X strategy
+# Empire: Rise — Android & PC 4X strategy
 
 An original, offline-first, turn-based civilization strategy game for Android phones. The interface is drawn natively with Android Canvas; the project does not embed an HTML game or WebView.
 
-## Version 0.5.0
+## Version 0.6.0
 
 - Main menu, campaign setup, pause, chronicle, settings and a technology-tree screen.
 - Three map sizes: 37, 61 and 91 hexes; nine terrain types and strategic resources.
@@ -16,6 +16,9 @@ An original, offline-first, turn-based civilization strategy game for Android ph
 - Dynamic four-season cycle with seasonal economy modifiers and world events every fourth turn.
 - Discoverable natural wonders grant one-time gold and culture rewards; rivers and wonders improve nearby city yields.
 - Improved Android hex rendering for rivers and wonders, plus cultural resource display.
+- Three localizations across Android and PC: Russian, English and Simplified Chinese.
+- Android is locked to landscape; the map and command panel use a side-by-side layout.
+- Windows, macOS and Linux desktop builds powered by Electron, with keyboard movement and turn controls.
 - Offline play; no account, ads, analytics or network permission.
 
 ## Four-language architecture
@@ -55,36 +58,27 @@ See [AI and diplomacy design](docs/AI_DIPLOMACY.md), [visual/gameplay design](do
 - Application ID: `com.empirerise.mobile` (debug suffix: `.debug`)
 - Minimum Android: 6.0 (API 23)
 - Compile / target SDK: 35
-- Version: `0.5.0` (versionCode 5)
+- Version: `0.6.0` (versionCode 6)
 - Permissions requested: none
 
 The APK from Actions is a debug-signed test build. It is not a Play Store production release. The app should still be smoke-tested on real devices across different screen sizes.
 
 
-## iPhone / Web version 0.5.0
+## PC edition
 
-A separate Progressive Web App is available in `web/`. It uses the same strategic design language and provides a responsive, touch-first client for Safari on iPhone, iPad and desktop browsers.
+The desktop client in `desktop/` packages the same strategy interface and simulation into an offline desktop application for Windows, macOS and Linux. It uses Electron 45.6.2 and electron-builder 26.18.1.
 
-When the GitHub Pages deployment workflow is complete, open:
-
-**https://1djn-lgtm.github.io/4X/**
-
-On iPhone, open that page in Safari, tap Share → Add to Home Screen, and enable Open as Web App when offered. The service worker caches the client for offline reopening after its first successful load. Save data is kept in local browser storage; use Export JSON / Import JSON to move a campaign between devices.
-
-The web client adds a 15-technology progression tree, four rival civilizations counting the player, city production/focus, buildings and tile improvements, diplomatic gifts and agreements, trade, war, sieges and three victory paths. It is not a native iOS App Store binary.
-
-Web tests:
+Build locally:
 
 ```bash
-node --check web/game-core.js
-node --check web/app.js
-node --check web/sw.js
-node web/tests.js
+cd desktop
+npm install
+npm start
+npm run dist -- --win
+npm run dist -- --mac
+npm run dist -- --linux
 ```
 
-See [web setup and iPhone installation](web/README.md).
+The desktop interface supports WASD / arrow-key movement, Space or Enter to end a turn, keys 1–5 to switch panels, Ctrl+N for a new campaign, and Ctrl+E to export a save.
 
-
-### Enable iPhone hosting once
-
-GitHub Pages is not automatically enabled for this repository. Before the public iPhone URL can go live, the repository owner needs to open **Settings → Pages**, choose **GitHub Actions** as the deployment source, and save. Then run **Actions → iPhone Web App → Run workflow**. The target URL is https://1djn-lgtm.github.io/4X/ after the deploy job succeeds.
+The browser-based iPhone/PWA target is discontinued. The `web/` directory is now the shared PC renderer used by Electron and its development preview.

@@ -210,3 +210,13 @@ run("culture victory requires 220 culture and three controlled cities", function
   assert.equal(game.victory, "culture");
   assert.equal(game.gameOver, true);
 });
+
+
+run("three-language localization covers common interface labels", function () {
+  const I18n = require("./i18n.js");
+  assert.equal(I18n.translateText("НАСТРОЙКИ", "en"), "SETTINGS");
+  assert.equal(I18n.translateText("НАСТРОЙКИ", "zh-CN"), "设置");
+  assert.equal(I18n.translateText("Весна", "en"), "Spring");
+  assert.equal(I18n.translateText("Весна", "zh-CN"), "春季");
+  assert.equal(I18n.translateText("Настройки", "ru"), "Настройки");
+});
