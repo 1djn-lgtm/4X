@@ -509,14 +509,8 @@ internal object GameStrings {
         " · выбери действие ниже" to " · 选择下方行动",
     )
 
-    fun translate(source: String, language: String): String {
-        val dictionary = when (language) {
-            "en" -> en
-            "zh-CN" -> zh
-            else -> return source
-        }
-        var result = source
-        for ((key, value) in dictionary.sortedByDescending { it.first.length }) {
+    private fun compile(entries: List<Pair<String, String>>): List<Pair<Regex, String>> =
+        entries.sortedByDescending { it.first.length }.map { (key, value) ->
             val escaped = Regex.escape(key)
             val wordStart = key.firstOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
             val wordEnd = key.lastOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
@@ -525,6 +519,20 @@ internal object GameStrings {
                     (if (wordEnd) "(?![А-Яа-яЁё])" else ""),
                 RegexOption.IGNORE_CASE
             )
+            pattern to value
+        }
+
+    private val compiledEn = compile(en)
+    private val compiledZh = compile(zh)
+
+    fun translate(source: String, language: String): String {
+        val dictionary = when (language) {
+            "en" -> compiledEn
+            "zh-CN" -> compiledZh
+            else -> return source
+        }
+        var result = source
+        for ((pattern, value) in dictionary) {
             result = pattern.replace(result) { match ->
                 val found = match.value
                 when {
