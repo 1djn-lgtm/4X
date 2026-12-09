@@ -19,7 +19,23 @@ const TECHS := [
     {"id":"printing","name":"Печатный станок","cost":490,"era":"Возрождение"},
     {"id":"astronomy","name":"Астрономия","cost":570,"era":"Возрождение"}
 ]
-const WONDER_NAMES := ["Колонны титанов","Серебряный водопад","Сад первых королей","Небесный кратер","Хрустальная роща"]
+const BUILDINGS := [
+    {"id":"granary","name":"Амбар","cost":42,"requires":"","effect":"Еда +2"},
+    {"id":"library","name":"Библиотека","cost":48,"requires":"writing","effect":"Наука +2"},
+    {"id":"market","name":"Рынок","cost":50,"requires":"currency","effect":"Золото +2"},
+    {"id":"monument","name":"Монумент","cost":42,"requires":"","effect":"Культура +2"},
+    {"id":"barracks","name":"Казармы","cost":48,"requires":"bronze","effect":"Производство +1"},
+    {"id":"walls","name":"Крепостные стены","cost":56,"requires":"architecture","effect":"Оборона +2"},
+    {"id":"university","name":"Университет","cost":88,"requires":"education","effect":"Наука +4"},
+    {"id":"workshop","name":"Мастерская","cost":66,"requires":"engineering","effect":"Производство +2"}
+]
+const UNIT_ORDERS := [
+    {"id":"warrior","name":"Воин","cost":34,"unit":"warrior","requires":"bronze"},
+    {"id":"scout","name":"Разведчик","cost":26,"unit":"scout","requires":"wheel"},
+    {"id":"archer","name":"Лучник","cost":40,"unit":"archer","requires":"writing"},
+    {"id":"spearman","name":"Копейщик","cost":44,"unit":"spearman","requires":"bronze"},
+    {"id":"settler","name":"Поселенец","cost":58,"unit":"settler","requires":"pottery"}
+]
 const CITY_NAMES := ["Новгород","Рассвет","Златоград","Северин","Аурелия","Вольный","Торнхольм","Элдория","Каменный Предел","Лесная Гавань"]
 
 var radius := 5
@@ -143,7 +159,8 @@ func _set_safe_tile(q: int, r: int) -> void:
     tile.wonder = ""
 
 func _new_unit(kind: String, owner: String, q: int, r: int, hp: int = 2) -> Dictionary:
-    var value = {"id":next_unit_id,"type":kind,"owner":owner,"q":q,"r":r,"hp":hp,"moves":1,"fortified":false}
+    var value = {"id":next_unit_id,"type":kind,"owner":owner,"q":q,"r":r,"hp":3 if kind == "spearman" else hp,
+        "moves":2 if kind == "scout" else 1,"fortified":false}
     next_unit_id += 1
     return value
 
@@ -151,7 +168,7 @@ func _new_city(owner: String, city_name: String, q: int, r: int, capital: bool =
     var city_id = next_city_id
     next_city_id += 1
     cities.append({"id":city_id,"name":city_name,"owner":owner,"q":q,"r":r,"population":2 if capital else 1,
-        "defense":3,"capital":capital,"focus":"balanced","production":"","progress":0})
+        "defense":3,"capital":capital,"focus":"balanced","production":"","progress":0,"buildings":[]})
     var tile = get_tile(q, r)
     if not tile.is_empty(): tile.owner = owner
     return city_id
@@ -228,6 +245,95 @@ func choose_research(tech_id: String) -> bool:
             return true
     return false
 
+func production_orders(city_id: int) -> Array:
+    var city := {}
+    for candidate in cities:
+        if candidate.id == city_id and candidate.owner == "player":
+            city = candidate
+            break
+    if city.is_empty():
+        return []
+    var result: Array = []
+    for order in UNIT_ORDERS:
+        if order.requires == "" or order.requires in technologies:
+            result.append({"id":order.id,"name":order.name,"cost":order.cost,"kind":"unit","effect":"Отряд · " + str(order.cost) + " производства"})
+    for building in BUILDINGS:
+        if building.id not in city.get("buildings",[]) and (building.requires == "" or building.requires in technologies):
+            result.append({"id":building.id,"name":building.name,"cost":building.cost,"kind":"building","effect":building.effect + " · " + str(building.cost) + " производства"})
+    return result
+
+func set_city_production(city_id: int, order_id: String) -> bool:
+    for city in cities:
+        if city.id != city_id or city.owner != "player":
+            continue
+        var valid := false
+        for order in UNIT_ORDERS:
+            if order.id == order_id and (order.requires == "" or order.requires in technologies):
+                valid = true
+        for building in BUILDINGS:
+            if building.id == order_id and building.id not in city.get("buildings",[]) and (building.requires == "" or building.requires in technologies):
+                valid = true
+        if not valid:
+            message = "Этот проект пока недоступен"
+            return false
+        city.production = order_id
+        city.progress = 0
+        message = "Город " + city.name + " начал производство"
+        _log(message)
+        return true
+    return false
+
+func _production_order(order_id: String) -> Dictionary:
+    for order in UNIT_ORDERS:
+        if order.id == order_id:
+            return {"id":order.id,"name":order.name,"cost":order.cost,"kind":"unit","unit":order.unit}
+    for building in BUILDINGS:
+        if building.id == order_id:
+            return {"id":building.id,"name":building.name,"cost":building.cost,"kind":"building"}
+    return {}
+
+func _advance_city_production(city: Dictionary) -> void:
+    var order_id = str(city.get("production",""))
+    if order_id.is_empty():
+        return
+    var order = _production_order(order_id)
+    if order.is_empty():
+        city.production = ""
+        city.progress = 0
+        return
+    var points = 2 + int(city.population)
+    if city.focus == "production":
+        points += 2
+    if "barracks" in city.get("buildings",[]):
+        points += 1
+    if "workshop" in city.get("buildings",[]):
+        points += 2
+    city.progress += points
+    if city.progress < int(order.cost):
+        return
+    if order.kind == "building":
+        if not city.has("buildings"):
+            city.buildings = []
+        if order.id not in city.buildings:
+            city.buildings.append(order.id)
+        if order.id == "walls":
+            city.defense = mini(5, int(city.defense) + 2)
+        message = city.name + " завершил строительство: " + order.name
+        _log(message)
+        city.production = ""
+        city.progress = 0
+        return
+    var spawn = _first_free_neighbour(city.q, city.r)
+    if spawn.is_empty():
+        message = "В " + city.name + " готов " + order.name + ", но нет свободной клетки"
+        city.progress = int(order.cost)
+        return
+    units.append(_new_unit(str(order.unit), str(city.owner), spawn.q, spawn.r, 2))
+    message = city.name + " подготовил отряд: " + order.name
+    _log(message)
+    city.production = ""
+    city.progress = 0
+
 func can_found(unit_id: int) -> bool:
     var unit = unit_by_id(unit_id)
     if unit.is_empty() or unit.owner != "player" or unit.type != "settler" or unit.moves <= 0:
@@ -260,7 +366,7 @@ func can_move(unit_id: int, q: int, r: int) -> bool:
     var enemy = unit_at(q,r)
     if not enemy.is_empty():
         var faction = _faction(enemy.owner)
-        return unit.type == "warrior" and (enemy.owner == "barbarian" or faction.get("war",false))
+        return unit.type in ["warrior","archer","spearman"] and (enemy.owner == "barbarian" or faction.get("war",false))
     return true
 
 func move_unit(unit_id: int, q: int, r: int) -> bool:
@@ -281,7 +387,7 @@ func move_unit(unit_id: int, q: int, r: int) -> bool:
     return true
 
 func _attack(attacker: Dictionary, defender: Dictionary) -> void:
-    var damage = 2 if attacker.owner == "player" and "gunpowder" in technologies else 1
+    var damage = 2 if (attacker.type == "archer" or (attacker.owner == "player" and "gunpowder" in technologies)) else 1
     defender.hp -= damage
     attacker.moves = 0
     if defender.hp <= 0:
@@ -301,7 +407,7 @@ func _attack(attacker: Dictionary, defender: Dictionary) -> void:
 
 func attack_nearby(unit_id: int) -> bool:
     var unit = unit_by_id(unit_id)
-    if unit.is_empty() or unit.type != "warrior" or unit.moves <= 0: return false
+    if unit.is_empty() or unit.type not in ["warrior","archer","spearman"] or unit.moves <= 0: return false
     for enemy in units:
         if enemy.owner == "player": continue
         var faction = _faction(enemy.owner)
@@ -460,12 +566,20 @@ func end_turn() -> void:
         elif current_season()=="Лето": gold+=1
         elif current_season()=="Осень": culture+=2
         else: science+=1
+        for building in city.get("buildings",[]):
+            match building:
+                "granary": food += 2
+                "library": science += 2
+                "market": gold += 2
+                "monument": culture += 2
+                "university": science += 4
         for tile in tiles:
             if axial_distance(city.q,city.r,tile.q,tile.r)<=2:
                 if tile.river: food+=1; gold+=1
                 if tile.wonder!="": gold+=1; science+=1; culture+=1
                 if tile.improvement=="farm": food+=1
                 elif tile.improvement=="mine": gold+=1
+        _advance_city_production(city)
     if population>0 and food>=population*12:
         food-=population*12
         for city in owned:
