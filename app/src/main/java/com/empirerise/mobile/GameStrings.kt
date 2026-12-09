@@ -509,18 +509,22 @@ internal object GameStrings {
         " · выбери действие ниже" to " · 选择下方行动",
     )
 
-    private fun compile(entries: List<Pair<String, String>>): List<Pair<Regex, String>> =
-        entries.sortedByDescending { it.first.length }.map { (key, value) ->
-            val escaped = Regex.escape(key)
+    private data class CompiledDictionary(
+        val pattern: Regex,
+        val values: Map<String, String>
+    )
+
+    private fun compile(entries: List<Pair<String, String>>): CompiledDictionary {
+        val ordered = entries.sortedByDescending { it.first.length }
+        val alternatives = ordered.joinToString("|") { (key, _) ->
             val wordStart = key.firstOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
             val wordEnd = key.lastOrNull()?.let { it in 'А'..'я' || it == 'Ё' || it == 'ё' } == true
-            val pattern = Regex(
-                (if (wordStart) "(?<![А-Яа-яЁё])" else "") + escaped +
-                    (if (wordEnd) "(?![А-Яа-яЁё])" else ""),
-                RegexOption.IGNORE_CASE
-            )
-            pattern to value
+            (if (wordStart) "(?<![А-Яа-яЁё])" else "") + Regex.escape(key) +
+                (if (wordEnd) "(?![А-Яа-яЁё])" else "")
         }
+        val values = ordered.associate { (key, value) -> key.lowercase() to value }
+        return CompiledDictionary(Regex(alternatives, RegexOption.IGNORE_CASE), values)
+    }
 
     private val compiledEn = compile(en)
     private val compiledZh = compile(zh)
@@ -531,17 +535,14 @@ internal object GameStrings {
             "zh-CN" -> compiledZh
             else -> return source
         }
-        var result = source
-        for ((pattern, value) in dictionary) {
-            result = pattern.replace(result) { match ->
-                val found = match.value
-                when {
-                    found == found.uppercase() -> value.uppercase()
-                    found.firstOrNull()?.isUpperCase() == true -> value.replaceFirstChar { it.uppercase() }
-                    else -> value
-                }
+        return dictionary.pattern.replace(source) { match ->
+            val found = match.value
+            val value = dictionary.values[found.lowercase()] ?: found
+            when {
+                found == found.uppercase() -> value.uppercase()
+                found.firstOrNull()?.isUpperCase() == true -> value.replaceFirstChar { it.uppercase() }
+                else -> value
             }
         }
-        return result
     }
 }
