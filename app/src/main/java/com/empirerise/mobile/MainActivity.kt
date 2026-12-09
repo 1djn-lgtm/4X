@@ -1384,22 +1384,27 @@ private class CivilizationView(context: Context) : View(context) {
         drawText(canvas, "НАСТРОЙКИ", 24f, 58f, 22f * textScale, Color.rgb(244, 237, 220), true)
         drawText(canvas, "Настрой интерфейс под себя", 24f, 82f, 9f, Color.rgb(150, 171, 171), false)
         val rows = listOf("Контрастная тема" to highContrast, "Крупный текст" to largeText, "Тактильный отклик" to haptics)
-        var y = h * 0.25f
+        var y = if (w > h) 78f else h * 0.18f
         rows.forEachIndexed { index, pair ->
-            val rect = RectF(20f, y, w - 20f, y + 62f)
+            val rect = RectF(if (w > h) w * 0.16f else 20f, y, if (w > h) w * 0.84f else w - 20f, y + 48f)
             drawRound(canvas, rect, 11f, Color.rgb(30, 45, 51))
             canvas.drawRoundRect(rect, 11f, 11f, panelStroke)
             drawText(canvas, pair.first, rect.left + 14f, rect.centerY() + 4f, 10f * textScale, Color.rgb(241, 235, 218), true)
-            drawText(canvas, if (pair.second) "ВКЛ" else "ВЫКЛ", rect.right - 47f, rect.centerY() + 4f, 8f,
+            drawText(canvas, if (pair.second) "ВКЛ" else "ВЫКЛ", rect.right - 65f, rect.centerY() + 4f, 8f,
                 if (pair.second) Color.rgb(226, 186, 104) else Color.rgb(137, 154, 155), true)
             when (index) {
                 0 -> paletteRect = rect
                 1 -> largeTextRect = rect
                 2 -> hapticsRect = rect
             }
-            y += 74f
+            y += if (w > h) 55f else 61f
         }
-        backRect = menuButton(canvas, w, h - 116f, 46f, "НАЗАД", true)
+        languageRect = RectF(if (w > h) w * 0.16f else 20f, y, if (w > h) w * 0.84f else w - 20f, y + 48f)
+        drawRound(canvas, languageRect, 11f, Color.rgb(30, 45, 51))
+        canvas.drawRoundRect(languageRect, 11f, 11f, panelStroke)
+        drawText(canvas, "ЯЗЫК: ${GameLocale.displayName()}", languageRect.left + 14f, languageRect.centerY() + 4f, 10f * textScale, Color.rgb(241, 235, 218), true)
+        drawText(canvas, "‹   ›", languageRect.right - 48f, languageRect.centerY() + 4f, 12f, Color.rgb(226, 186, 104), true)
+        backRect = menuButton(canvas, w, h - 60f, 42f, "НАЗАД", true)
     }
 
     private fun drawCodex(canvas: Canvas, w: Float, h: Float) {
@@ -2046,6 +2051,11 @@ private class CivilizationView(context: Context) : View(context) {
                 hapticsRect.contains(x, y) -> {
                     haptics = !haptics
                     prefs.edit().putBoolean("haptics", haptics).apply()
+                }
+                languageRect.contains(x, y) -> {
+                    GameLocale.cycle()
+                    prefs.edit().putString("language", GameLocale.current()).apply()
+                    feedback()
                 }
                 backRect.contains(x, y) -> screen = lastInfoScreen
             }
