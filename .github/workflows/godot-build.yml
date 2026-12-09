@@ -1,0 +1,59 @@
+name: Godot validation and export
+
+on:
+  push:
+    branches: [main, engine/godot-cross-platform]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Godot 4.7.2 · game and localization tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -L --fail --retry 3             "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"             -o "$RUNNER_TEMP/godot/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_BIN="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot_v4.7.2-stable_linux.x86_64' | head -n 1)"
+          test -n "$GODOT_BIN"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=$GODOT_BIN" >> "$GITHUB_ENV"
+          "$GODOT_BIN" --version
+
+      - name: Import and parse all Godot scenes and scripts
+        run: "$GODOT_BIN --headless --editor --path godot --quit"
+
+      - name: Run campaign, combat, victory, saves and localization tests
+        run: "$GODOT_BIN --headless --path godot --script res://tests/test_suite.gd"
+
+      - name: Smoke-test the main scene
+        run: "$GODOT_BIN --headless --path godot --quit-after 4"
+
+      - name: Upload project source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Empire-Rise-Godot-0.6.0-Source
+          path: godot/
+          if-no-files-found: error
+          retention-days: 30
