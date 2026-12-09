@@ -34,7 +34,13 @@ The base language is Russian. English and Spanish are loaded from `localization/
 
 ## Game systems
 
-The campaign model contains procedural axial hex maps and exactly 3 civilizations (Aurelia, Westmark and Sylvanor), each with a distinct passive trait; cities, settlers and military units, barbarian camps, movement, founding, combat, sieges and city capture, terrain-validated farms and mines, strategic resources, natural wonders, rivers, four seasons, world events, a prerequisite-based research tree, diplomacy, enemy military AI, fog of war, chronicle, three victory conditions, validated JSON saves with backup and legacy-save migration.
+The campaign model contains procedural axial hex maps and exactly 3 civilizations (Aurelia, Westmark and Sylvanor), each with a distinct passive trait; cities, settlers and military units, barbarian camps, movement, founding, combat, sieges and city capture, terrain-validated farms and mines, strategic resources, natural wonders, rivers, four seasons, world events, a prerequisite-based research tree, diplomacy, enemy military AI, fog of war, chronicle, three victory conditions with a dedicated victory summary dialog, a pause/rules menu, keyboard and touch controls, validated JSON saves with backup recovery and legacy-save migration.
+
+## Controls
+
+- Mouse click / touch: select a hex and issue move/found/build orders.
+- `N`: end turn; `Ctrl+S`: save; `Esc`: open pause menu or cancel a pending move.
+- The pause menu offers resume, save, quick rules and new campaign. Victory conditions open a results dialog.
 
 ## Project map
 
