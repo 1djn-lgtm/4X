@@ -37,7 +37,7 @@ The app caches its files after the first successful load. Campaign state is stor
 - Fifteen technologies across four eras, with prerequisites and selected research.
 - Diplomacy: gifts, trade agreements, non-aggression pacts, alliances, war and peace.
 - AI expansion, production, border pressure, movement, attacks and sieges.
-- Three victory paths: domination, science and culture.
+- Three victory paths: domination, science and culture, with live progress shown in the chronicle.
 - Four seasonal phases with per-city economy modifiers and a world event every fourth turn.
 - One-time discovery rewards for natural wonders, recorded in the chronicle and retained in saves.
 - Local auto-save, manual export/import and an in-game chronicle.
@@ -61,3 +61,6 @@ Open \`web/index.html\` through a local static HTTP server (service workers requ
 The web version does not require an account, backend, analytics, ads, or network permissions. It stores campaigns in browser localStorage and caches its application files with a service worker. Browser data can be cleared by iOS or by the user; export important campaigns periodically.
 
 This is a playable prototype, not a fully balanced commercial strategy game. Diplomacy, trade logistics, AI pathfinding, sieges and victory conditions are intentionally lightweight. Test on current iOS Safari and a range of screen sizes before wider distribution.
+
+
+The Chronicle panel includes live progress for each path: two rival capitals, Astronomy plus four cities, or 220 culture plus three cities.
