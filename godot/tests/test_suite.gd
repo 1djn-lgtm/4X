@@ -25,7 +25,9 @@ func _run_tests() -> void:
     game.new_campaign(5, 1, 777)
     _check(game.tiles.size() == 91, "standard world has 91 hexes")
     _check(game.factions.size() == 4, "four civilizations are created")
-    _check(game.units.size() >= 5, "player, rival and barbarian units are present")
+    _check(game.units.size() >= 8, "player, rival and barbarian units are present")
+    _check(game.owned_units("westmark").any(func(unit): return unit.type == "settler"),
+        "rival civilizations begin with settlers")
     _check(game.current_season() == "Весна", "new campaign starts in spring")
     _check(game.axial_distance(0,0,3,-2) == 3, "axial hex distance is correct")
 
@@ -59,6 +61,24 @@ func _run_tests() -> void:
     game.turn = 1
     game.end_turn()
     _check(game.turn == 2 and game.current_season() == "Лето", "turn advances into summer")
+
+    var focus_game = StateScript.new()
+    focus_game.new_campaign(5,1,333)
+    focus_game._new_city("player","Aurelia",0,0,true)
+    var focus_city = focus_game.owned_cities()[0]
+    focus_city.focus = "science"
+    var before_science = focus_game.science
+    focus_game.end_turn()
+    _check(focus_game.science - before_science >= 6, "science city focus improves science yield")
+
+    var rival_game = StateScript.new()
+    rival_game.new_campaign(5,1,444)
+    var rival_settler = rival_game.owned_units("westmark").filter(func(unit): return unit.type == "settler")
+    _check(not rival_settler.is_empty(), "rival settler is available for expansion")
+    var rival_start = Vector2i(rival_settler[0].q, rival_settler[0].r)
+    rival_game._update_rivals()
+    _check(Vector2i(rival_settler[0].q, rival_settler[0].r) != rival_start or rival_game.owned_cities("westmark").size() > 1,
+        "rival settler evaluates and begins moving toward a city site")
 
     var saved = game.to_dict()
     var restored = StateScript.new()
@@ -104,7 +124,7 @@ func _run_tests() -> void:
     loc.language = "es"
     _check(loc.translate("ДИПЛОМАТИЯ") == "DIPLOMACIA", "Spanish localization resolves")
     loc.language = "ru"
-    _check(loc.tr("ДИПЛОМАТИЯ") == "ДИПЛОМАТИЯ", "Russian localization stays original")
+    _check(loc.translate("ДИПЛОМАТИЯ") == "ДИПЛОМАТИЯ", "Russian localization stays original")
 
     print("GODOT_TESTS: " + str(checks) + " checks, " + str(failures) + " failures")
     quit(1 if failures > 0 else 0)
