@@ -37,6 +37,7 @@ var view_mode := "2D"
 var quality_mode := "medium"
 var pixel_art := false
 var active_tab := "map"
+var victory_dialog_shown := false
 
 var viewport_container: SubViewportContainer
 var map_viewport: SubViewport
@@ -281,6 +282,9 @@ func _refresh_all() -> void:
     _refresh_header()
     _refresh_side_panel()
     _sync_map_view()
+    if game.game_over and not victory_dialog_shown:
+        victory_dialog_shown = true
+        call_deferred("_show_victory_dialog")
 
 func _refresh_header() -> void:
     resource_labels.gold.text = _number(game.gold)
@@ -472,6 +476,11 @@ func _show_journal() -> void:
     _section("ЛЕТОПИСЬ И ЦЕЛИ")
     _muted("Ход " + str(game.turn) + " · " + Loc.translate(game.current_era()))
     _muted("Очки империи: " + str(game.score()))
+    _section("УПРАВЛЕНИЕ")
+    _muted("ЛКМ / касание: выбрать гекс")
+    _muted("N: завершить ход")
+    _muted("Ctrl+S: сохранить кампанию")
+    _muted("Esc: пауза или отмена перемещения")
     _section("ТРИ ПУТИ К ПОБЕДЕ")
     _muted("Доминирование · " + str(_captured_capitals()) + "/2 столицы")
     _muted("Наука · " + ("Астрономия открыта" if "astronomy" in game.technologies else "Астрономия не изучена") + " · " + str(game.owned_cities().size()) + "/4 города")
@@ -635,9 +644,55 @@ func _on_end_turn() -> void:
     _refresh_all()
 
 func _save_campaign() -> void:
-    game.message = "Кампания сохранена"
-    game.save_campaign()
+    game.message = "Кампания сохранена" if game.save_campaign() else "Не удалось сохранить кампанию"
     _refresh_header()
+
+func _show_pause_menu() -> void:
+    var dialog = ConfirmationDialog.new()
+    dialog.title = Loc.translate("ПАУЗА")
+    dialog.dialog_text = Loc.translate("Партия приостановлена. Выбери действие.")
+    dialog.get_ok_button().text = Loc.translate("ПРОДОЛЖИТЬ")
+    dialog.add_button(Loc.translate("СОХРАНИТЬ"), false, "save")
+    dialog.add_button(Loc.translate("ПРАВИЛА"), false, "rules")
+    dialog.add_button(Loc.translate("НОВАЯ ПАРТИЯ"), false, "new")
+    dialog.custom_action.connect(func(action: String):
+        dialog.queue_free()
+        match action:
+            "save":
+                _save_campaign()
+            "rules":
+                _show_rules_dialog()
+            "new":
+                _confirm_new_campaign()
+    )
+    dialog.confirmed.connect(func(): dialog.queue_free())
+    dialog.canceled.connect(func(): dialog.queue_free())
+    add_child(dialog)
+    dialog.popup_centered()
+
+func _show_rules_dialog() -> void:
+    var dialog = AcceptDialog.new()
+    dialog.title = Loc.translate("КРАТКИЕ ПРАВИЛА")
+    dialog.dialog_text = Loc.translate("Основывай города поселенцами. Развивай их зданиями и отрядами. Исследуй технологии по цепочке, заключай договоры и объявляй войну. Для победы захвати две столицы, изучи астрономию и построй четыре города или накопи 220 культуры и имей три города.")
+    add_child(dialog)
+    dialog.popup_centered()
+
+func _show_victory_dialog() -> void:
+    var titles = {
+        "domination":"ПОБЕДА · ВОЕННОЕ ДОМИНИРОВАНИЕ",
+        "science":"ПОБЕДА · НАУЧНОЕ ПРЕВОСХОДСТВО",
+        "culture":"ПОБЕДА · КУЛЬТУРНОЕ НАСЛЕДИЕ"
+    }
+    var descriptions = {
+        "domination":"Захвачены столицы обоих соперников.",
+        "science":"Астрономия и четыре города принесли научное превосходство.",
+        "culture":"Культурное наследие Аурелии стало величайшим."
+    }
+    var dialog = AcceptDialog.new()
+    dialog.title = Loc.translate(str(titles.get(game.victory, "ПОБЕДА")))
+    dialog.dialog_text = Loc.translate(str(descriptions.get(game.victory, "Империя достигла своей цели."))) + "\n\n" + Loc.translate("ОЧКИ") + ": " + str(game.score())
+    add_child(dialog)
+    dialog.popup_centered()
 
 func _confirm_new_campaign() -> void:
     var dialog = ConfirmationDialog.new()
@@ -649,6 +704,7 @@ func _confirm_new_campaign() -> void:
 
 func _start_new_campaign() -> void:
     game.new_campaign(5, 1, int(Time.get_unix_time_from_system()) % 2000000000)
+    victory_dialog_shown = false
     selected_hex = Vector2i.ZERO
     selected_unit_id = 1
     selected_city_id = -1
@@ -666,9 +722,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
     elif event.keycode == KEY_S and event.ctrl_pressed:
         _save_campaign()
     elif event.keycode == KEY_ESCAPE:
-        move_mode = false
-        active_tab = "map"
-        _refresh_side_panel()
+        if move_mode:
+            move_mode = false
+            active_tab = "map"
+            _refresh_side_panel()
+        else:
+            _show_pause_menu()
 
 func _on_mode_changed(index: int) -> void:
     view_mode = ["2D","2.5D","3D"][index]
